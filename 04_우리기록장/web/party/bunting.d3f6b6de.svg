@@ -1,0 +1,32 @@
+<svg id="party-bunting" viewBox="0 0 390 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M-5 4 Q95 24 195 24 T395 4" stroke="#cdd5df" stroke-width="1.2" stroke-linecap="round"/>
+        <polygon points="18,7 44,12 31,34" fill="#7cc3ea" opacity="0.95"/>
+        <path d="M18,7 L44,12" stroke="#68b4dd" stroke-width="1"/>
+        <polygon points="56,14 82,19 69,41" fill="#b79be6" opacity="0.95"/>
+        <path d="M56,14 L82,19" stroke="#a484d8" stroke-width="1"/>
+        <polygon points="94,20 120,23 107,45" fill="#f08db0" opacity="0.95"/>
+        <path d="M94,20 L120,23" stroke="#e0759c" stroke-width="1"/>
+        <polygon points="132,24 158,25 145,46" fill="#f3cf63" opacity="0.95"/>
+        <path d="M132,24 L158,25" stroke="#e2be4c" stroke-width="1"/>
+        <polygon points="170,25 196,25 183,46" fill="#2f6f73" opacity="0.92"/>
+        <path d="M170,25 L196,25" stroke="#25585b" stroke-width="1"/>
+        <polygon points="208,25 234,24 221,46" fill="#7cc3ea" opacity="0.95"/>
+        <path d="M208,25 L234,24" stroke="#68b4dd" stroke-width="1"/>
+        <polygon points="246,23 272,20 259,44" fill="#b79be6" opacity="0.95"/>
+        <path d="M246,23 L272,20" stroke="#a484d8" stroke-width="1"/>
+        <polygon points="284,19 310,14 297,40" fill="#f08db0" opacity="0.95"/>
+        <path d="M284,19 L310,14" stroke="#e0759c" stroke-width="1"/>
+        <polygon points="322,12 348,7 335,33" fill="#f3cf63" opacity="0.95"/>
+        <path d="M322,12 L348,7" stroke="#e2be4c" stroke-width="1"/>
+        <polygon points="360,6 384,2 372,26" fill="#2f6f73" opacity="0.92"/>
+        <path d="M360,6 L384,2" stroke="#25585b" stroke-width="1"/>
+        <circle cx="31" cy="9" r="1.5" fill="#a0aec0"/>
+        <circle cx="69" cy="16" r="1.5" fill="#a0aec0"/>
+        <circle cx="107" cy="21" r="1.5" fill="#a0aec0"/>
+        <circle cx="145" cy="24.5" r="1.5" fill="#a0aec0"/>
+        <circle cx="183" cy="25" r="1.5" fill="#a0aec0"/>
+        <circle cx="221" cy="24.5" r="1.5" fill="#a0aec0"/>
+        <circle cx="259" cy="21" r="1.5" fill="#a0aec0"/>
+        <circle cx="297" cy="16" r="1.5" fill="#a0aec0"/>
+        <circle cx="335" cy="9" r="1.5" fill="#a0aec0"/>
+      </svg>

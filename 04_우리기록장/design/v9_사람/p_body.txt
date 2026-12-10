@@ -1,0 +1,8 @@
+Use the built-in image generation tool to draw a new full-body character and save it as human_base2.png in the current folder (1024x1536, plain pure white background).
+Reference ref_old.png is the current style: keep the SAME face, black messy hair, soft anime watercolor style, straight front-facing A-pose, barefoot, hands relaxed beside the thighs, whole body fully visible head to toe with margin, same canvas position (head near top, feet near bottom).
+Change ONLY the body build to a healthy ordinary adult male, 175 cm tall, about 7.3 heads tall, slightly sturdier than the reference (the reference is too thin):
+- shoulders broad: shoulder width about 2.5x head width; chest and hips about the same width; waist only slightly narrower than the chest, a little soft at the belly (not muscular, not skinny)
+- neck of normal thickness; upper arms and forearms moderate; arm span about equal to body height, hands reaching mid-thigh
+- thighs and calves moderate (not stick-thin); legs about 46% of body height; feet about 1/7 of body height long
+- wear NOTHING that hides the body shape: a plain sleeveless thin white undershirt tank top and thin white knee-length shorts is NOT wanted. Instead draw the body in a plain white sleeveless tank top and plain white short briefs-style shorts only (very simple, tight, no logos, no wrinkles pattern), so clothing layers can be drawn over it later.
+No text, no shadow on the ground, no background objects.

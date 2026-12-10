@@ -1,0 +1,14 @@
+<svg id="party-balloon-1" width="94" height="150" viewBox="0 0 94 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="balloonPink" cx="35%" cy="32%" r="65%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+            <stop offset="25%" stop-color="#f8b6cc"/>
+            <stop offset="80%" stop-color="#f08db0"/>
+            <stop offset="100%" stop-color="#db6b93"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="48" cy="48" rx="38" ry="44" fill="url(#balloonPink)"/>
+        <polygon points="44,92 52,92 48,97" fill="#db6b93"/>
+        <ellipse cx="36" cy="32" rx="10" ry="15" transform="rotate(-25 36 32)" fill="#ffffff" opacity="0.6"/>
+        <path d="M48,97 C46,108 55,116 47,126 C41,134 53,142 46,150" stroke="#b08496" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+      </svg>

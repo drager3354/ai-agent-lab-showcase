@@ -1,0 +1,2299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="only light">   <!-- 폰의 강제 다크모드가 흰 토끼·아이콘을 어둡게 칠하는 것 방지 -->
+  <!--
+    우리 기록장 — 화면 4개(홈/캘린더/하루 기록/약속) + 옷입히기를 한 파일 안에서 전환하는 앱.
+    겉모습: 시안 5 "Cotton Blush White" (2026-12-02 사용자 채택, Lucide 인라인 SVG 아이콘 통일)
+    데이터는 Code.gs의 api_ 함수로 불러오고, 한 번 본 화면은 이 기기에 기억해 뒀다가 다음에 바로 보여준다.
+  -->
+  <!-- Pretendard: 한글 UI에 많이 쓰는 글꼴. dynamic-subset = 화면에 실제 쓰인 글자만 받아서 빠름 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <!-- 화면 모양(CSS): Tailwind로 "미리" 만들어 둔 결과(Styles.html). 바꾼 뒤엔 tools/build-css.js(ship이 자동 실행) -->
+  <?!= include_('Styles'); ?>
+  <style>
+    :root { color-scheme: only light; }
+    html, body { margin: 0; background: #FFFBFD; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+    body { letter-spacing: -0.015em; font-feature-settings: "tnum" on; }
+    ::-webkit-scrollbar { display: none; }
+    /* 통일된 둥근 선형 Lucide 인라인 SVG 아이콘 */
+    .ico { width: 1em; height: 1em; font-size: 20px; display: inline-block; vertical-align: middle; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .ico.fill-1 { fill: currentColor; }
+    details > summary::-webkit-details-marker { display: none; }
+    details[open] .day-chev { transform: rotate(180deg); }
+    details.sec-fold:not([open]) > summary { background: #fff; border: 1px solid #F4E4EC; border-radius: 18px; padding: 12px 14px; box-shadow: 0 2px 10px rgba(38,30,36,.04); }
+    /* 시안 5 플로팅 화이트 탭바: 선택된 탭만 뽀얀 핑크 알약 + 이름 펼침 */
+    .nav-btn { color: #B29CA9; height: 42px; padding: 0 13px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background-color .18s, color .18s, padding .18s; }
+    .nav-btn .nav-lbl { display: none; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+    .nav-btn.is-on { background: #FFF0F5; color: #C9466E; padding: 0 16px; }
+    .nav-btn.is-on .nav-lbl { display: inline; }
+    /* 달력 젤리형 기간 연결 막대: 둥근 알약 모양 + 연속 날짜 매끈하게 연결 */
+    .cal-chip { display: block; height: 15.5px; line-height: 15.5px; font-size: 10px; font-weight: 700; letter-spacing: -0.045em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .cal-single { border-radius: 9999px; padding: 0 4px; margin: 0 1px; }
+    .cal-start { border-radius: 9999px 0 0 9999px; padding: 0 1px 0 5px; margin: 0 -2px 0 1px; position: relative; z-index: 2; overflow: visible; }
+    .cal-span-lbl { position: absolute; left: 0; top: 0; height: 100%; padding: 0 5px; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+    .cal-mid { border-radius: 0; padding: 0 1px; margin: 0 -2px; }
+    .cal-end { border-radius: 0 9999px 9999px 0; padding: 0 4px 0 1px; margin: 0 1px 0 -2px; }
+    /* 로딩 표시: 콩콩 튀는 점 세 개 + 통통 뛰는 로고 + 뼈대(스켈레톤) */
+    .dots { display: inline-flex; gap: 3px; align-items: flex-end; height: 14px; }
+    .dots i { width: 6px; height: 6px; border-radius: 50%; background: #E35D85; animation: hop .9s infinite ease-in-out; }
+    .dots i:nth-child(2) { background: #F08DB0; animation-delay: .15s; }
+    .dots i:nth-child(3) { background: #FFD0E0; animation-delay: .3s; }
+    @keyframes hop { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+    /* 로딩 표시: 헤더 로고의 여우(진)·토끼(봄이)가 번갈아 콩콩 */
+    .syncing #headerLogo .ch { animation: hop2 .8s ease-in-out infinite; }
+    @keyframes hop2 { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-4px); } }
+    .spinner { position: relative; width: 10px; height: 10px; border-radius: 50%; background: #F08DB0; animation: hop .9s infinite ease-in-out; animation-delay: .15s; }
+    .spinner::before, .spinner::after { content: ''; position: absolute; top: 0; width: 10px; height: 10px; border-radius: 50%; animation: hop .9s infinite ease-in-out; }
+    .spinner::before { left: -16px; background: #E35D85; animation-delay: 0s; }
+    .spinner::after { left: 16px; background: #FFD0E0; animation-delay: .3s; }
+    .spinner-sm { display: inline-block; width: 15px; height: 15px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .skel { background: #F5E8EF; border-radius: 18px; }
+    .sheet-up { animation: up .24s cubic-bezier(.2,.8,.2,1); }
+    @keyframes up { from { transform: translateY(36px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .safe-b { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    /* 축하 팝업: 통 튀어나오기 */
+    .pop-in { animation: popin .45s cubic-bezier(.2,1.4,.4,1); }
+    .balloon { position: fixed; pointer-events: none; z-index: 5; animation: rise 2.6s cubic-bezier(.2,.7,.3,1) both, bob 4s ease-in-out 2.6s infinite; }
+    @keyframes rise { from { transform: translateY(110vh); } to { transform: none; } }
+    @keyframes bob { 0%, 100% { transform: none; } 50% { transform: translateY(-14px) rotate(2deg); } }
+    @keyframes popin { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+    /* 누구 일정인지 색: 시안 5 코튼 파스텔 3색 (지니 하늘 · 보미 라일락 · 우리 블러쉬) */
+    .who-g { --wbg: #E0F2FE; --wfg: #145687; --wdot: #38BDF8; }
+    .who-b { --wbg: #F1E7FF; --wfg: #633BB0; --wdot: #A78BFA; }
+    .who-w { --wbg: #FFE2EC; --wfg: #B82E5E; --wdot: #F06292; }
+    .who-fill { background: var(--wbg); color: var(--wfg); }
+    .who-dot { background: var(--wdot); }
+    .who-pick input:checked + span { background: var(--wbg); color: var(--wfg); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--wdot); }
+    .cface { background-color: #FFF5F8 !important; }
+  </style>
+</head>
+<body class="bg-surface font-sans text-body text-ink antialiased min-h-screen">
+
+  <!-- ── 위쪽 헤더: 실제 여우·토끼 로고 + 제목 + [AI 약속] 알약 + 설정 ── -->
+  <header class="fixed top-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl">
+    <div class="h-14 px-4 flex items-center justify-between max-w-md mx-auto">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="backBtn" onclick="goBack()" aria-label="뒤로 가기" class="hidden w-10 h-10 -ml-2 flex items-center justify-center rounded-full text-ink active:bg-primary-soft">
+          <svg class="ico text-[20px]" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <span id="headerLogo" class="relative w-[52px] h-9 shrink-0" aria-hidden="true"><span class="ch absolute inset-0"><i class="cpair gu-pair"></i></span></span>
+        <div class="min-w-0 flex flex-col">
+          <h1 id="headerTitle" class="text-[17px] font-extrabold tracking-tight text-ink leading-tight flex items-center gap-1.5">우리 기록장 <span id="syncSpin" class="hidden"></span></h1>
+          <span id="headerSub" class="text-[11px] font-medium text-muted leading-tight">우리 둘</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="chatFab" onclick="openChat()" class="h-9 px-3 rounded-full bg-primary-soft text-primary-strong text-[12px] font-bold flex items-center gap-1 active:opacity-80 transition">
+          <svg class="ico text-[14px]" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4M22 5h-4"/></svg><span>AI 약속</span>
+        </button>
+        <button onclick="openSettings()" aria-label="설정" class="w-9 h-9 flex items-center justify-center rounded-full bg-white border border-line text-muted active:bg-primary-soft">
+          <svg class="ico text-[18px]" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── 화면 5개 (한 번에 하나만 보임) ── -->
+  <main class="w-full max-w-md mx-auto px-4 pt-[64px] pb-[118px]">
+    <section id="view-home"></section>
+    <section id="view-calendar" class="hidden"></section>
+    <section id="view-day" class="hidden"></section>
+    <section id="view-list" class="hidden"></section>
+    <section id="view-closet" class="hidden"></section>
+  </main>
+
+  <!-- ── 시안 5 플로팅 화이트 탭 바 ── -->
+  <nav id="bottomNav" class="fixed inset-x-0 z-50 px-4 pointer-events-none" style="bottom: calc(12px + env(safe-area-inset-bottom, 0px));">
+    <div class="pointer-events-auto max-w-[400px] mx-auto h-[58px] rounded-[29px] bg-white/95 backdrop-blur-xl border border-line shadow-float px-2 flex items-center justify-around">
+      <button data-view="home" onclick="go('home')" aria-label="홈" class="nav-btn">
+        <svg class="ico text-[19px]" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span class="nav-lbl">홈</span></button>
+      <button data-view="calendar" onclick="go('calendar')" aria-label="캘린더" class="nav-btn">
+        <svg class="ico text-[19px]" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg><span class="nav-lbl">달력</span></button>
+      <button data-view="list" onclick="go('list')" aria-label="약속" class="nav-btn">
+        <svg class="ico text-[19px]" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="nav-lbl">약속</span></button>
+      <button data-view="closet" onclick="go(&#39;closet&#39;)" aria-label="옷입히기" class="nav-btn">
+        <svg class="ico text-[19px]" viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg><span class="nav-lbl">옷장</span></button>
+    </div>
+  </nav>
+
+  <!-- ── 하루 기록 화면 전용: 아래 버튼 (약속 추가 / 일기 쓰기 / 사진) ── -->
+  <div id="dayDock" class="hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur-xl border-t border-line safe-b">
+    <div class="max-w-md mx-auto px-4 py-2.5 flex gap-2">
+      <button onclick="openPlanForm({date: S.dayDate})" class="flex-1 h-12 rounded-2xl bg-primary-soft text-primary-strong text-small font-bold flex items-center justify-center gap-1.5 active:opacity-80">
+        <svg class="ico text-[17px]" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>약속 추가</button>
+      <button onclick="openDiaryForm({date: S.dayDate})" class="flex-[1.35] h-12 rounded-2xl bg-primary text-white text-small font-bold flex items-center justify-center gap-1.5 shadow-card active:bg-primary-strong">
+        <svg class="ico text-[17px]" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>일기 쓰기</button>
+      <button onclick="openUpload(S.dayDate, '')" aria-label="사진 올리기" class="w-12 h-12 shrink-0 rounded-2xl bg-soft text-muted border border-line flex items-center justify-center active:bg-soft-2">
+        <svg class="ico text-[19px]" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></button>
+    </div>
+  </div>
+
+  <!-- ── 떠 있는 + 버튼 (홈·약속 전용, AI 약속은 상단 헤더로 올려 겹침 제거) ── -->
+  <div class="fixed z-40" style="bottom: calc(84px + env(safe-area-inset-bottom, 0px)); right: max(18px, calc((100vw - 28rem) / 2 + 18px));">
+    <button id="fab" onclick="fabClick()" aria-label="추가"
+      class="h-12 min-w-[48px] px-3.5 rounded-full bg-primary text-white flex items-center justify-center gap-1 shadow-float active:bg-primary-strong transition">
+      <svg class="ico text-[21px]" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="fabLabel" class="text-small font-bold empty:hidden"></span>
+    </button>
+  </div>
+
+  <!-- ── 아래에서 올라오는 입력창(시트) ── -->
+  <div id="sheet" class="hidden fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-6">
+    <div class="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onclick="closeSheet()"></div>
+    <div class="sheet-up relative w-full max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] max-h-[92vh] sm:max-h-[90vh] overflow-y-auto px-5 pt-3 shadow-2xl" style="padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px))">
+      <div class="w-10 h-1 rounded-full bg-soft-2 mx-auto mb-4 sm:hidden"></div>
+      <div class="flex items-start justify-between gap-3 mb-5">
+        <div class="min-w-0">
+          <h3 id="sheetTitle" class="text-title text-ink"></h3>
+          <p id="sheetSub" class="hidden text-small text-muted mt-0.5"></p>
+        </div>
+        <button onclick="closeSheet()" aria-label="닫기" class="w-10 h-10 shrink-0 flex items-center justify-center rounded-full bg-soft text-muted active:bg-soft-2"><svg class="ico text-[19px]" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+  <!-- ── 사진 크게 보기 ── -->
+  <div id="viewer" class="hidden fixed inset-0 z-[70] bg-black flex flex-col">
+    <div class="flex items-center justify-between px-3 h-14 text-white">
+      <span id="vCount" class="text-small font-semibold pl-2"></span>
+      <button onclick="closeViewer()" aria-label="닫기" class="w-11 h-11 flex items-center justify-center"><svg class="ico text-[22px]" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="flex-1 relative flex items-center justify-center overflow-hidden">
+      <img id="vImg" alt="사진" class="max-w-full max-h-full object-contain opacity-0 transition-opacity">
+      <div id="vSpin" class="absolute spinner"></div>
+      <button id="vPrev" onclick="moveViewer(-1)" aria-label="이전 사진" class="absolute left-2 w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center"><svg class="ico text-[22px]" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button id="vNext" onclick="moveViewer(1)" aria-label="다음 사진" class="absolute right-2 w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center"><svg class="ico text-[22px]" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+    <div class="px-4 pt-3 pb-5 grid grid-cols-2 gap-2 max-w-md w-full mx-auto safe-b">
+      <button id="vCover" onclick="setCover()" class="h-12 rounded-xl bg-white/15 text-white text-body font-semibold flex items-center justify-center gap-1.5"><svg class="ico text-[18px]" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>대표 사진으로</button>
+      <button id="vDel" onclick="deletePhoto(this)" class="h-12 rounded-xl bg-white/15 text-[#ffb4ab] text-body font-semibold">삭제</button>
+    </div>
+  </div>
+
+  <div id="toast" style="bottom: calc(92px + env(safe-area-inset-bottom, 0px));"
+    class="hidden fixed left-1/2 -translate-x-1/2 z-[80] px-4 py-2.5 rounded-full text-white text-small font-semibold shadow-lg max-w-[90vw] text-center"></div>
+
+  <!-- 사진 고르기: 앨범(여러 장) / 카메라 / 대표 사진(1장) -->
+  <input id="albumPicker" type="file" accept="image/*" multiple class="hidden">
+  <input id="cameraPicker" type="file" accept="image/*" capture="environment" class="hidden">
+  <input id="coverPicker" type="file" accept="image/*" class="hidden">
+
+<!-- 서버가 첫 화면과 함께 담아 보낸 홈 데이터 (없으면 null) -->
+<!-- 데이터는 "코드"가 아니라 JSON 데이터 칸에 담음 → 데이터에 이상한 글자가 섞여도 앱 코드가 통째로 안 멈추고, 읽기 실패하면 BOOT=null(평소처럼 서버에서 따로 받음) -->
+<script type="application/json" id="bootData"><?!= bootJson ?></script>
+<script>var BOOT = null; try { BOOT = JSON.parse(document.getElementById('bootData').textContent); } catch (e) { BOOT = null; }
+/* 배너 없는 입구(web/full.html)에 "앱 떴음" 알림 → 거기 '직접 열기' 줄 안 띄움. 구글 주소로 바로 열면 받는 곳이 없어 안 감 */
+window.top.postMessage('woori-ready', 'https:\/\/woori-gilokjang.web.app');</script>
+<script>
+/* ════════════════ 상태(앱이 기억하는 값들) ════════════════ */
+const S = {
+  view: 'home', tab: 'home',             // 지금 화면 / 마지막으로 본 탭(뒤로가기용)
+  today: localToday(), me: null, users: [], startDate: '', coverPhotoId: '', annivs: [],
+  ym: null, calSelected: null, calMonthData: null,   // 캘린더 보고 있는 달·고른 날짜·그 달 데이터
+  dayDate: null, dayPhotoIds: [],        // 하루 기록에서 보고 있는 날짜 / 그날 사진 순서
+  plans: [], listTab: 'upcoming', listSortAsc: null, listQuery: '', listQueryRaw: '',
+  planMap: {}, diaryMap: {},             // ID로 약속/일기 찾기용
+  thumbs: {}, fulls: {},                 // 받아온 사진 (다시 안 받게)
+  tokens: {}, busy: false, fresh: false, syncCount: 0, coverBusy: false,
+  pendingFiles: [], previewUrls: [], formPlanId: '', formDiaryId: null, formDiaryPreset: '',
+  vList: [], vIdx: 0,
+  closet: null, closetFilter: 'all', outfitDraft: null
+};
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const MAX_PHOTOS = 20;
+
+// 공통 UI 토큰 (따뜻한 종이 바탕 + 세이지 포인트)
+const INPUT = 'w-full h-[48px] px-3.5 rounded-xl bg-soft border border-line/80 text-[15px] text-ink placeholder:text-faint focus:bg-white focus:border-primary focus:outline-none transition-colors';
+const INPUT_W = 'w-full h-[48px] px-3.5 rounded-xl bg-white border border-line text-[15px] text-ink placeholder:text-faint focus:border-primary focus:outline-none transition-colors';
+const BTN_PRIMARY = 'w-full h-[50px] rounded-2xl bg-primary text-white text-body font-semibold flex items-center justify-center gap-1.5 shadow-card active:bg-primary-strong disabled:opacity-60 transition';
+const BTN_SOFT = 'h-10 px-4 rounded-xl bg-primary-soft text-primary text-small font-semibold flex items-center justify-center gap-1.5 active:opacity-80 disabled:opacity-60 transition';
+const BTN_DANGER = 'w-full h-11 mt-2 rounded-2xl text-danger text-body font-semibold active:bg-danger-soft transition';
+const ERR_P = '<p id="f_err" class="hidden text-danger text-small font-semibold mb-3"></p>';
+
+/* ════════════════ 작은 도우미들 ════════════════ */
+function $(id) { return document.getElementById(id); }
+function val(id) { const el = $(id); return el ? el.value : ''; }
+function pad(n) { return String(n).padStart(2, '0'); }
+function lockScroll(on) {
+  const v = on ? 'hidden' : '';
+  document.documentElement.style.overflow = v;
+  document.body.style.overflow = v;
+}
+// 오늘 날짜는 "내 폰 시간" 기준 (toISOString은 UTC라 새벽에 하루 밀림 — 02번에서 겪은 버그)
+function localToday() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function ymd(s) { const p = String(s).split('-').map(Number); return { y: p[0], m: p[1], d: p[2] }; }
+function dow(s) { const p = ymd(s); return new Date(p.y, p.m - 1, p.d).getDay(); }
+function dayNum(s) { const p = ymd(s); return Date.UTC(p.y, p.m - 1, p.d) / 86400000; }
+function diffDays(a, b) { return dayNum(b) - dayNum(a); }
+function fmtKDate(s) { const p = ymd(s); return `${p.m}월 ${p.d}일 ${DOW[dow(s)]}요일`; }
+function fmtDot(s) { const p = ymd(s); return `${p.y}.${pad(p.m)}.${pad(p.d)} (${DOW[dow(s)]})`; }
+function dLabel(date) { const n = diffDays(S.today, date); return n === 0 ? '오늘' : n > 0 ? 'D-' + n : 'D+' + (-n); }
+// 처음 만난 날을 1일로 셈
+function togetherDays(date) { if (!S.startDate || !date) return null; const n = diffDays(S.startDate, date) + 1; return n > 0 ? n : null; }
+function ampm(t) { return t ? (Number(t.slice(0, 2)) < 12 ? '오전' : '오후') : ''; }
+/** '19:00' → '오후 7:00' */
+function timeText(p, f) { f = f || (t => t); return p.time ? f(p.time) + (p.endTime ? '~' + f(p.endTime) : '') : ''; }   // 시작~끝 시간
+function ampmTime(t) { if (!t) return ''; const h = Number(t.slice(0, 2)); return `${ampm(t)} ${h % 12 || 12}:${t.slice(3, 5)}`; }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function snippet(s, n = 20) { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; }
+/* ── 통일된 Lucide 인라인 SVG 아이콘 (외부 아이콘 폰트 의존 없음, closet.js·party.js와 이름 공유) ── */
+const ICONS = {
+  add: '<path d="M12 5v14M5 12h14"/>',
+  add_circle: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  add_photo_alternate: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+  arrow_back_ios_new: '<path d="m15 18-6-6 6-6"/>',
+  arrow_downward: '<path d="M12 5v14m0 0-5-5m5 5 5-5"/>',
+  arrow_forward: '<path d="M5 12h14m0 0-5-5m5 5-5 5"/>',
+  arrow_upward: '<path d="M12 19V5m0 0-5 5m5-5 5 5"/>',
+  auto_stories: '<path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v17H4.5A2.5 2.5 0 0 0 2 22V5.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v17h7.5a2.5 2.5 0 0 1 2.5 2V5.5z"/>',
+  badge: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h3M6.5 16a3.5 3.5 0 0 1 5 0"/>',
+  bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+  calendar_month: '<rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
+  calendar_today: '<rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  cancel: '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>',
+  celebration: '<path d="M5.8 11.3 2 22l10.7-3.8"/><path d="M4 3h.01M22 8h.01M15 2h.01M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"/>',
+  chat_bubble: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  checkroom: '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>',
+  chevron_left: '<path d="m15 18-6-6 6-6"/>',
+  chevron_right: '<path d="m9 18 6-6-6-6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  close: '<path d="M18 6 6 18M6 6l12 12"/>',
+  cloud_off: '<path d="M2 2 22 22"/><path d="M8.5 16H6a4 4 0 0 1-.8-7.9"/><path d="M17.5 16H18a4 4 0 0 0 .5-7.97A6 6 0 0 0 9.4 4.4"/>',
+  crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>',
+  delete: '<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M10 11v6M14 11v6"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  edit_calendar: '<rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18M12 14l-2 4 4-2 4-4-2-2z"/>',
+  edit_note: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+  event: '<rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/><circle cx="12" cy="15" r="1.5"/>',
+  event_available: '<rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18m-9 5 2 2 4-4"/>',
+  event_busy: '<rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18m-7 3-4 4m0-4 4 4"/>',
+  event_note: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  expand_more: '<path d="m6 9 6 6 6-6"/>',
+  footprint: '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/>',
+  history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+  location_on: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  map: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6z"/><path d="M9 3v15M15 6v15"/>',
+  more_horiz: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  navigation: '<polygon points="3 11 22 2 13 21 11 13 3 11"/>',
+  notifications: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  photo_camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  photo_library: '<rect x="3" y="5" width="16" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m19 15-3-3-6 6"/><path d="M7 19v1a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1h-1"/>',
+  pin_drop: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  search_off: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8.5 8.5l5 5M13.5 8.5l-5 5"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4M22 5h-4"/>',
+  wallpaper: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>'
+};
+function icon(name, cls = '') { return `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.info}</svg>`; }
+function isMine(name) { return !!(S.me && name === S.me.name); }
+/* ── 캐릭터: 진=여우, 봄이=토끼 (계획서 9-1). 2026-10-22 새 그림체(코덱스 생성, design/v6/mascot) — 봄이는 롭이어 토끼 ── */
+const CHAR = {   // 새 그림체 얼굴 아이콘(그림은 GENIE.css의 .gu-face_*, 빌드가 Firebase 파일 주소로 넣음)
+  fox: '<i class="cface gu-face_fox"></i>',
+  bunny: '<i class="cface gu-face_bunny"></i>'
+};
+/** 먼저 등록된 계정(진)=여우, 두 번째(봄이)=토끼 — 이름을 바꿔도 등록 순서로 정해서 안 꼬임 */
+function charOf(name) { return S.users && S.users.indexOf(name) === 1 ? 'bunny' : 'fox'; }
+function face(name, px = 24) { return `<span class="inline-block shrink-0" style="width:${px}px;height:${px}px" aria-hidden="true">${CHAR[charOf(name)]}</span>`; }
+function namesText() { return S.users && S.users.length ? S.users.join(' & ') : '우리 둘'; }
+
+/** google.script.run(화면→서버 호출)을 기다릴 수 있는 형태로 */
+function run(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    const r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+    r[fn](...args);
+  });
+}
+/** 빠르게 화면을 바꿀 때, 늦게 도착한 옛날 응답이 새 화면을 덮어쓰지 않게 하는 번호표 */
+function newToken(k) { S.tokens[k] = (S.tokens[k] || 0) + 1; return S.tokens[k]; }
+function stale(k, t) { return S.tokens[k] !== t; }
+/** "최신 내용 받는 중" 표시 — 헤더 "우" 로고가 통통 뛰고, 제목 옆 점 세 개가 콩콩 */
+function syncing(on) {
+  S.syncCount = Math.max(0, S.syncCount + (on ? 1 : -1));
+  $('syncSpin').classList.toggle('hidden', S.syncCount === 0);
+  document.body.classList.toggle('syncing', S.syncCount > 0);
+}
+
+/* ── 이 기기에 기억해 두기 (localStorage) — 다음에 열 때 바로 보여주려고 ──
+   막혀 있거나(시크릿 창 등) 꽉 차도 앱은 그냥 동작하게 전부 try/catch */
+const LS = {
+  get(k) { try { const v = localStorage.getItem('rb_' + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+  set(k, v) {
+    try { localStorage.setItem('rb_' + k, JSON.stringify(v)); }
+    catch (e) { LS.clear(k => k.indexOf('rb_th_') === 0); try { localStorage.setItem('rb_' + k, JSON.stringify(v)); } catch (e2) { /* 포기 */ } }
+  },
+  clear(test) { try { Object.keys(localStorage).filter(k => k.indexOf('rb_') === 0 && (!test || test(k))).forEach(k => localStorage.removeItem(k)); } catch (e) { /* 무시 */ } }
+};
+
+/* ── 💡 1분 안에 다시 본 화면은 서버에 다시 묻지 않음 (저장하면 그때는 전부 새로 받음) ── */
+const FRESH_MS = 60000;
+let freshSession = {};
+function markFresh(key) { freshSession[key] = Date.now(); }
+function isFresh(key) { return Date.now() - (freshSession[key] || 0) < FRESH_MS; }
+function staleAll() { freshSession = {}; LS.clear(k => k.indexOf('rb_ts_') === 0); }
+
+function toast(msg, isErr, ms) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.toggle('bg-danger', !!isErr);
+  t.classList.toggle('bg-ink', !isErr);
+  t.classList.remove('hidden');
+  clearTimeout(S.toastTimer);
+  S.toastTimer = setTimeout(() => t.classList.add('hidden'), ms || 2600);
+}
+
+/* ── 공통 조각 ── */
+function skel(cls) { return `<div class="skel ${cls}"></div>`; }
+function skelRows(n) { return `<div class="flex flex-col gap-2.5">${Array(n).fill(skel('h-[80px]')).join('')}</div>`; }
+function errorHtml(err, retryFn) {
+  return `<div class="py-16 flex flex-col items-center text-center">
+    <span class="w-14 h-14 rounded-full bg-white shadow-card flex items-center justify-center text-faint mb-3">${icon('cloud_off')}</span>
+    <p class="text-head text-ink">불러오지 못했어요</p>
+    <p class="text-small text-muted mt-1 px-6">${esc(err && err.message || err)}</p>
+    <button onclick="${retryFn}()" class="${BTN_SOFT} mt-4">다시 시도</button></div>`;
+}
+/** 섹션 제목 줄: 왼쪽 제목, 오른쪽 작은 링크/설명 */
+/** 접을 수 있는 섹션: 제목을 누르면 아래 내용이 접히고(스크린샷 찍을 때 가리기), 접은 상태는 이 기기에 기억 */
+function isFolded(key) { return !!(LS.get('fold') || {})[key]; }
+function foldSection(key, title, right, body) {
+  const f = isFolded(key);
+  return `<div class="flex items-center justify-between mb-2 min-h-[36px]">
+    <button onclick="toggleFold('${key}', this)" aria-expanded="${!f}" class="min-h-[36px] -ml-1 pl-1 pr-2 flex items-center gap-1 active:opacity-70">
+      <h3 class="text-head text-ink">${title}</h3>${icon('expand_more', 'text-[17px] text-faint transition-transform ' + (f ? '-rotate-90' : ''))}</button>${right}</div>
+    <div data-fold="${key}" class="${f ? 'hidden' : ''}">${body}</div>`;
+}
+function toggleFold(key, btn) {
+  const m = LS.get('fold') || {}; m[key] = !m[key]; LS.set('fold', m);
+  const body = btn.parentElement.nextElementSibling;
+  if (body) body.classList.toggle('hidden', !!m[key]);
+  btn.setAttribute('aria-expanded', String(!m[key]));
+  const ic = btn.querySelector('.ico'); if (ic) ic.classList.toggle('-rotate-90', !!m[key]);
+}
+function headLink(label, onclick) {
+  return `<button onclick="${onclick}" class="min-h-[36px] -mr-1 px-1.5 flex items-center gap-0.5 text-small font-medium text-muted active:text-ink">${label}${icon('chevron_right', 'text-[15px] text-faint')}</button>`;
+}
+/** 섹션 제목 + 동그란 개수 표시 (하루 기록용) */
+function countHead(title, n, right = '') {
+  return `<div class="flex items-center justify-between mb-2.5 min-h-[36px] px-0.5"><div class="flex items-center gap-2"><h3 class="text-head text-ink">${title}</h3>
+    <span class="px-2 h-5 rounded-full bg-soft-2 flex items-center justify-center text-tiny text-muted">${n}</span></div>${right}</div>`;
+}
+function emptyBox(iconName, title, desc = '', extra = '') {
+  return `<div class="rounded-2xl bg-white border border-line/80 shadow-card px-6 py-7 flex flex-col items-center text-center">
+    <span class="w-11 h-11 rounded-2xl bg-soft text-primary flex items-center justify-center mb-2.5">${icon(iconName, 'text-[20px]')}</span>
+    <p class="text-body font-semibold text-ink">${title}</p>
+    ${desc ? `<p class="text-small text-muted mt-1">${desc}</p>` : ''}${extra}</div>`;
+}
+// 시트에 저장되는 상태값 → 화면에 보이는 말
+/** 누구 일정인지 → 색 이름표(CSS .who-g/b/w). 칸이 빈 옛 약속은 '우리' */
+const WHO_CLS = { 지니: 'who-g', 보미: 'who-b', 우리: 'who-w' };
+function whoCls(p) { return WHO_CLS[p.who] || 'who-w'; }
+const STATUS_LABEL = { '하고싶음': '하고 싶어요', '예정': '예정', '완료': '다녀왔어요', '취소': '취소' };
+function statusChip(s) {
+  const cls = s === '완료' ? 'bg-primary-soft text-primary' : s === '취소' ? 'bg-danger-soft text-danger'
+    : s === '하고싶음' ? 'bg-secondary-soft text-secondary' : 'bg-primary text-white';
+  return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${cls}">${STATUS_LABEL[s] || esc(s || '예정')}</span>`;
+}
+function dChip(date, strong) {
+  return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${strong ? 'bg-primary text-white' : 'bg-soft text-muted'}">${dLabel(date)}</span>`;
+}
+/**
+ * 장소 → 지도 "앱"으로 바로 검색해서 열기 (사용자 요청: 웹 말고 앱으로만)
+ * 각 앱의 앱 주소(nmap, kakaomap, tmap 스킴)를 씀 → 폰에 그 앱이 없으면 눌러도 반응 없음
+ * 카드 클릭(하루 기록 열기)과 겹치지 않게 stopPropagation
+ */
+function mapLinks(place) {
+  if (!place) return '';
+  const q = encodeURIComponent(place);
+  // 안드로이드 크롬은 intent 방식으로 앱을 엶 (앱이 없으면 플레이스토어로 감)
+  // GAS 화면은 보안 틀(iframe) 안이라 현재 창에서 앱 주소로 이동하면 막힘, 그래서 새 창으로 엶
+  const a = (href, ic, label) => `<a href="${href}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="h-10 rounded-xl bg-soft border border-line/70 text-ink flex items-center justify-center gap-1.5 text-small font-medium active:bg-soft-2">${icon(ic, 'text-[16px] text-primary')}<span>${label}</span></a>`;
+  // PC·아이폰은 intent를 처리할 앱이 없어 빈 탭만 생김(실제 확인) 그래서 웹 지도를 새 탭으로 열고, 웹이 없는 티맵은 뺌
+  if (!/Android/i.test(navigator.userAgent)) {
+    return `<div class="grid grid-cols-2 gap-1.5">
+    ${a('https:\/\/map.naver.com/p/search/' + q, 'map', '네이버지도')}
+    ${a('https:\/\/map.kakao.com/link/search/' + q, 'pin_drop', '카카오맵')}</div>`;
+  }
+  return `<div class="grid grid-cols-3 gap-1.5">
+    ${a('intent:\/\/search?query=' + q + '&appname=kr.ourrecord.app#Intent;scheme=nmap;package=com.nhn.android.nmap;end', 'map', '네이버지도')}
+    ${a('intent:\/\/search?q=' + q + '#Intent;scheme=kakaomap;package=net.daum.android.map;end', 'pin_drop', '카카오맵')}
+    ${a('intent:\/\/search?name=' + q + '#Intent;scheme=tmap;package=com.skt.tmap.ku;end', 'navigation', '티맵')}</div>`;
+}
+/** 약속에 남긴 한 줄 소감들 — 두 사람 것을 나란히 */
+function notesGrid(notes) {
+  if (!notes || !notes.length) return '';
+  return `<div class="grid ${notes.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-2">${notes.map(n => `<div class="bg-soft rounded-xl p-2.5 flex flex-col gap-1 border border-line/60">
+    <div class="flex items-center gap-1.5">${face(n.author, 18)}<span class="text-tiny ${isMine(n.author) ? 'text-primary' : 'text-secondary'}">${esc(n.author)}</span><span class="text-[10.5px] text-faint">한 줄</span></div>
+    <p class="text-small text-ink leading-relaxed break-words">“${esc(n.text)}”</p></div>`).join('')}</div>`;
+}
+
+/* ── 기념일: 처음 만난 날 기준 100일 단위·1년 단위(자동) + 직접 등록한 날(생일 등) ── */
+function numToStr(n) { const d = new Date(n * 86400000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+function normalizeDateInput(el) {
+  if (!el) return;
+  const m = String(el.value || '').match(/^(\d{6})-(\d{2})-(\d{2})$/);
+  if (m && m[1].slice(4) === '00') el.value = m[1].slice(0, 4) + '-' + m[2] + '-' + m[3];
+}
+function safeDate(y, m, d) { return y + '-' + pad(m) + '-' + pad(Math.min(d, new Date(y, m, 0).getDate())); }   // 2/29 생일 → 평년엔 2/28
+/** 기념일 보기 설정 (이 기기에 저장): 홈에 몇 개 / 100일 단위 자동 / 1년 단위 자동 */
+function annivPref() { return Object.assign({ count: 3, auto100: true, autoYear: true }, LS.get('annivPref') || {}); }
+function dayMilestones(maxN) { const out = [100, 200, 300, 500]; for (let n = 1000; n <= maxN; n += 1000) out.push(n); return out; }
+function annivEvents(fromStr, toStr) {
+  const from = dayNum(fromStr), to = dayNum(toStr), out = [], pref = annivPref();
+  const inRange = ds => dayNum(ds) >= from && dayNum(ds) <= to;
+  const years = []; for (let y = ymd(fromStr).y; y <= ymd(toStr).y; y++) years.push(y);
+  if (S.startDate) {
+    const s = dayNum(S.startDate), sp = ymd(S.startDate);
+    // 💡 사람들이 실제로 챙기는 날만: 100·200·300·500·1000일, 그 뒤로는 1000일마다(2000·3000일…)
+    //    (예전엔 100일마다 끝없이 나와서 "1000일 넘으면 누가 100단위로 세냐"는 피드백)
+    if (pref.auto100) dayMilestones(to - s + 1).forEach(n => {
+      const dn = s + n - 1;
+      if (dn >= from && dn <= to) out.push({ date: numToStr(dn), name: `만난 지 ${n}일`, auto: true, kind: 'days' });
+    });
+    if (pref.autoYear) years.forEach(y => { const k = y - sp.y, ds = safeDate(y, sp.m, sp.d); if (k >= 1 && inRange(ds)) out.push({ date: ds, name: `${k}주년`, auto: true, kind: 'years' }); });
+  }
+  (S.annivs || []).forEach(a => {
+    const p = ymd(a.date);
+    if (a.yearly) years.forEach(y => { const ds = safeDate(y, p.m, p.d); if (y >= p.y && inRange(ds)) out.push({ date: ds, name: a.name, id: a.id, kind: 'custom' }); });
+    else if (inRange(a.date)) out.push({ date: a.date, name: a.name, id: a.id, kind: 'custom' });
+  });
+  return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+/* ── 기념일 당일 깜짝 축하: 배너 + 파티 홈 + 팝업 (스티치 시안 design/v7/C1·C2) ──
+   미리 알리지 않음(사용자 10-24: "당일 딱 들어왔는데 갑자기 빵 나와야 기분이 좋지" → 3일 전 카운트다운 뺌)
+   자동 기념일(만난 지 N일·N주년)은 항상, 직접 등록한 날은 '축하'를 켠 것만 */
+function celebrates(e) { return e.auto || !!((S.annivs || []).find(a => a.id === e.id) || {}).celebrate; }
+function nextCelebration() { return annivEvents(S.today, S.today).filter(celebrates)[0]; }
+function countdownHtml() {
+  const e = nextCelebration();
+  if (!e) return '';
+  const p = ymd(e.date);
+  return `${partyDecor()}<button onclick="showCelebration(true)" class="w-full text-left rounded-2xl bg-gradient-to-r from-[#fdf8ec] to-[#fde4ee] border border-[#f6d3e0] shadow-card p-4 active:opacity-90">
+    <span class="flex items-center gap-3">${annivBadge(e, 'w-12 h-12 rounded-full')}
+      <span class="flex-1 min-w-0"><span class="block text-head text-ink truncate">${esc(e.name)}</span><span class="block text-small text-muted">${p.m}월 ${p.d}일 (${DOW[dow(e.date)]}) · 오늘이에요!</span></span>
+      <span class="h-11 px-4 rounded-full bg-primary text-white text-small font-bold shrink-0 flex items-center gap-0.5">축하하기${icon('chevron_right', 'text-[18px]')}</span></span></button>`;
+}
+/** 기념일 당일 홈: 맨 위 가랜드 + 양옆에서 올라오는 풍선 (그림은 스티치 SVG → Firebase web/party/) */
+const PARTY_URL = 'https:\/\/woori-gilokjang.web.app/party/';
+const BALLOONS = [   // [파일, 폭, 왼쪽/오른쪽, 아래에서 얼마나 위, 나타나는 늦춤(초)]
+  ['balloon-1.3fc8c677.svg', 64, 'left:-18px', '22vh', 0], ['balloon-2.555ed78d.svg', 52, 'right:-14px', '34vh', .3],
+  ['balloon-3.f59bd8a9.svg', 58, 'right:-20px', '12vh', .6], ['balloon-4.802a572a.svg', 46, 'left:-12px', '46vh', .9],
+  ['balloon-5.69558756.svg', 42, 'left:18px', '6vh', 1.2]];
+function partyDecor() {
+  return `<img src="${PARTY_URL}bunting.d3f6b6de.svg" alt="" aria-hidden="true" class="block w-[calc(100%+32px)] max-w-none -mx-4 -mt-3 -mb-5 h-[46px] pointer-events-none">`
+    + BALLOONS.map(([fn, w, side, up, delay]) => `<img src="${PARTY_URL}${fn}" alt="" aria-hidden="true" class="balloon" style="width:${w}px;${side};bottom:${up};animation-delay:${delay}s,${delay + 2.6}s">`).join('');
+}
+/** 당일 앱을 열면 하루 한 번(이 기기 기준) 폭죽 + 축하 팝업. 배너를 누르면 다시 볼 수 있음
+    팝업·폭죽 코드는 그날만 Firebase에서 불러옴(web/party/party.js) — 화면 크기 한계 때문 */
+function showCelebration(force) {
+  const e = nextCelebration();
+  if (!e || e.date !== S.today || $('celebrate')) return;
+  if (window.partyShow) return window.partyShow(e, force);
+  const s = document.createElement('script');
+  s.src = PARTY_URL + 'party.js?v=1';
+  s.onload = () => window.partyShow(e, force);
+  document.head.appendChild(s);
+}
+/* ── 기념일 아이콘: 시안 5 코튼 블러쉬·라일락 파스텔 듀오톤 SVG ── */
+const SVG = {
+  days: n => `<svg viewBox="0 0 36 36" fill="none" width="100%" height="100%"><path d="M9 30V7" stroke="#C9466E" stroke-width="2" stroke-linecap="round"/><path d="M9 8h16.5a1.8 1.8 0 0 1 1.4 2.9L24.2 14.5l2.7 3.6a1.8 1.8 0 0 1-1.4 2.9H9V8Z" fill="#FFE2EC" stroke="#C9466E" stroke-width="2" stroke-linejoin="round"/>${n ? `<text x="17" y="17.2" text-anchor="middle" font-size="${String(n).length > 3 ? 6.5 : 8}" font-weight="800" fill="#B82E5E" font-family="Pretendard, sans-serif">${n}</text>` : ''}<path d="M6.5 30h5" stroke="#C9466E" stroke-width="2" stroke-linecap="round"/></svg>`,
+  years: n => `<svg viewBox="0 0 36 36" fill="none" width="100%" height="100%"><rect x="6" y="8" width="24" height="22" rx="5" fill="#FFFFFF" stroke="#6A40B5" stroke-width="2"/><path d="M6 12.5A4.5 4.5 0 0 1 10.5 8h15A4.5 4.5 0 0 1 30 12.5V14H6v-1.5Z" fill="#EFE4FF" stroke="#6A40B5" stroke-width="2"/><path d="M13 5.5v4M23 5.5v4" stroke="#6A40B5" stroke-width="2" stroke-linecap="round"/>${n ? `<text x="18" y="25" text-anchor="middle" font-size="${String(n).length > 1 ? 10 : 12}" font-weight="800" fill="#633BB0" font-family="Pretendard, sans-serif">${n}</text>` : '<circle cx="18" cy="22" r="2.2" fill="#E35D85"/>'}</svg>`,
+  birthday: () => `<svg viewBox="0 0 36 36" fill="none" width="100%" height="100%"><rect x="7" y="18" width="22" height="11" rx="4" fill="#FFE2EC" stroke="#C9466E" stroke-width="2"/><path d="M7 22c2.5 1.8 5 1.8 7.5 0s5-1.8 7.5 0 4.5 1.8 7 0" stroke="#C9466E" stroke-width="1.8" stroke-linecap="round"/><path d="M18 18v-5" stroke="#C9466E" stroke-width="2" stroke-linecap="round"/><path d="M18 7.5c1.6 1.8 2 3.2 1.2 4.3a1.5 1.5 0 0 1-2.4 0c-.8-1.1-.4-2.5 1.2-4.3Z" fill="#FFBFD4" stroke="#C9466E" stroke-width="1.6"/></svg>`,
+  custom: () => `<svg viewBox="0 0 36 36" fill="none" width="100%" height="100%"><path d="M18 6.5 21 13l7 .9-5.2 4.8 1.3 6.9-6.1-3.4-6.1 3.4 1.3-6.9L8 13.9l7-.9 3-6.5Z" fill="#FFE2EC" stroke="#C9466E" stroke-width="2" stroke-linejoin="round"/></svg>`
+};
+/** 종류별 바탕색 — 100일 단위·주년·생일·직접 등록 */
+const ANNIV_BG = { days: 'bg-primary-soft', years: 'bg-secondary-soft', birthday: 'bg-primary-soft', custom: 'bg-[#E8F4FF]' };
+function annivKind(e) { return /생일/.test(e.name || '') ? 'birthday' : (e.kind || 'custom'); }
+/** 아이콘 속 숫자: "만난 지 1000일" → 1000, "3주년" → 3 */
+function annivNum(e) { const m = String(e.name || '').match(/(\d+)/); return m ? m[1] : ''; }
+function annivSvg(e, withNum) { const k = annivKind(e); return SVG[k](withNum ? annivNum(e) : ''); }
+/** 둥근 바탕 + 아이콘 그림 (목록용) */
+function annivBadge(e, box = 'w-10 h-10 rounded-xl') {
+  return `<span class="${box} ${ANNIV_BG[annivKind(e)]} flex items-center justify-center shrink-0 p-1">${annivSvg(e, true)}</span>`;
+}
+/** 아이콘 그림만 (캘린더 칸 등 좁은 곳 — 작아서 숫자는 뺌). px = 크기 */
+function annivGlyph(e, px = 16) {
+  return `<span class="inline-block shrink-0" style="width:${px}px;height:${px}px">${annivSvg(e, false)}</span>`;
+}
+// 화면마다 받아온 약속을 ID로 모아둠. 소감(notes)이 없는 목록(홈·캘린더)이 소감 있는 정보를 덮어쓰지 않게
+function registerPlans(list) {
+  (list || []).forEach(p => {
+    const old = S.planMap[p.id];
+    S.planMap[p.id] = (!p.notes && old && old.notes) ? Object.assign({}, p, { notes: old.notes }) : p;
+  });
+}
+
+/* ── 사진: 썸네일 자리 만들고 → 이 기기 기억 → 없으면 서버에서 한꺼번에 ── */
+function thumbImg(id) {
+  return `<img data-thumb="${esc(id)}" alt="" class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300">`;
+}
+function fillThumbs() {
+  document.querySelectorAll('img[data-thumb]').forEach(img => {
+    const v = S.thumbs[img.getAttribute('data-thumb')];
+    if (v && v !== 'none' && img.getAttribute('src') !== v) { img.src = v; img.classList.remove('opacity-0'); }
+  });
+}
+async function loadThumbs(ids) {
+  const need = [];
+  (ids || []).forEach(id => {
+    if (!id || S.thumbs[id]) return;
+    const saved = LS.get('th_' + id);
+    if (saved) S.thumbs[id] = saved;
+    else if (need.indexOf(id) < 0) need.push(id);
+  });
+  fillThumbs();
+  for (let i = 0; i < need.length; i += 40) {          // 서버는 한 번에 40장까지
+    const chunk = need.slice(i, i + 40);
+    try {
+      const res = await run('api_getThumbs', chunk);
+      chunk.forEach(id => {
+        S.thumbs[id] = res[id] || 'none';                 // 'none' = 파일 없음 (다시 요청 안 함)
+        if (res[id]) LS.set('th_' + id, res[id]);
+      });
+    } catch (e) { /* 썸네일 실패는 빈 칸으로 둠 */ }
+    fillThumbs();
+  }
+}
+
+/* ════════════════ 폰 뒤로가기 버튼 ════════════════
+   탭·하루 기록·입력창·사진 크게 보기를 열 때마다 브라우저 기록에 한 칸씩 쌓아 둠.
+   뒤로가기를 누르면 열린 창 → 메인(홈) → "한 번 더 누르면 닫혀요" 순서로 동작 */
+const NAV = { layers: [], depth: 0, exitAt: 0, exitTimer: null, fromPop: false };
+const HAS_GAS_HIST = typeof google !== 'undefined' && google.script && google.script.history && typeof google.script.history.push === 'function';
+function navPushState(state) {
+  try {
+    if (HAS_GAS_HIST) google.script.history.push(state);
+    else history.pushState(Object.assign({ woori: 1 }, state), '');
+  } catch (e) { /* 기록 기능이 없어도 앱은 동작 */ }
+}
+function pushLayer(kind) {
+  NAV.depth++;
+  NAV.layers.push({ kind, depth: NAV.depth });
+  navPushState({ depth: NAV.depth, kind });
+}
+/** 화면의 닫기 버튼으로 닫았을 때: 기록도 한 칸 되돌려서 뒤로가기 횟수가 안 꼬이게 */
+function popLayerByUi(kind) {
+  const top = NAV.layers[NAV.layers.length - 1];
+  if (!top || top.kind !== kind) return;
+  NAV.layers.pop(); NAV.depth = top.depth - 1;
+  try { history.back(); } catch (e) { /* 무시 */ }
+}
+function hideLayer(kind) {
+  if (kind === 'sheet') hideSheet();
+  else if (kind === 'viewer') hideViewer();
+  else if (kind === 'day') go(S.tab);
+  else if (kind === 'tab') go('home');
+}
+function handleNavPop(state) {
+  const d = state && typeof state.depth === 'number' ? state.depth : 0;
+  const top = NAV.layers[NAV.layers.length - 1];
+  if (S.busy && top && top.depth > d) {            // 저장 중엔 닫지 않음 → 기록을 다시 쌓아서 원상태로
+    navPushState({ depth: top.depth, kind: top.kind });
+    return;
+  }
+  NAV.fromPop = true;
+  try {
+    while (NAV.layers.length && NAV.layers[NAV.layers.length - 1].depth > d) hideLayer(NAV.layers.pop().kind);
+    NAV.depth = d;
+    if (!HAS_GAS_HIST && !NAV.layers.length && S.view === 'home' && state && state.woori && !state.guard) {
+      if (Date.now() - NAV.exitAt < 2000) return;
+      NAV.exitAt = Date.now();
+      toast('한 번 더 누르면 닫혀요');
+      clearTimeout(NAV.exitTimer);
+      NAV.exitTimer = setTimeout(() => {
+        if (!NAV.layers.length && S.view === 'home') navPushState({ depth: 0, guard: true });
+      }, 2100);
+    }
+  } finally { NAV.fromPop = false; }
+}
+if (HAS_GAS_HIST) {
+  try { google.script.history.setChangeHandler(e => handleNavPop(e.state)); } catch (e) { /* 무시 */ }
+} else {
+  try {
+    history.replaceState({ woori: 1, depth: 0 }, '');
+    history.pushState({ woori: 1, depth: 0, guard: true }, '');
+    window.addEventListener('popstate', e => handleNavPop(e.state));
+  } catch (e) { /* 무시 */ }
+}
+
+/* ════════════════ 화면 이동 ════════════════ */
+function go(view) {
+  if (!NAV.fromPop && view !== 'day') {
+    const hasTab = NAV.layers.some(l => l.kind === 'tab');
+    if (view !== 'home' && !hasTab) pushLayer('tab');
+    else if (view === 'home' && hasTab) popLayerByUi('tab');
+  }
+  if (view !== 'day') S.tab = view;
+  S.view = view;
+  S.today = localToday();                          // 앱을 켜둔 채 자정을 넘겨도 '오늘'이 맞게
+  const isDay = view === 'day';
+  ['home', 'calendar', 'day', 'list', 'closet'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== view));
+  const title = isDay ? '하루 기록' : view === 'closet' ? '지니 옷입히기' : '우리 기록장';
+  $('headerTitle').firstChild.textContent = title + ' ';
+  $('headerLogo').classList.toggle('hidden', isDay);
+  $('headerSub').classList.toggle('hidden', isDay);
+  $('backBtn').classList.toggle('hidden', !isDay);
+  $('bottomNav').classList.toggle('hidden', isDay);
+  $('dayDock').classList.toggle('hidden', !isDay);
+  document.querySelectorAll('#bottomNav [data-view]').forEach(b => {
+    b.classList.toggle('is-on', b.getAttribute('data-view') === view);
+  });
+  $('fab').classList.toggle('hidden', !(view === 'home' || view === 'list'));
+  $('chatFab').classList.toggle('hidden', isDay);
+  $('fabLabel').textContent = view === 'list' ? (S.listTab === 'wish' ? '하고 싶은 것' : '새 약속') : '';
+  window.scrollTo(0, 0);
+  loadView(view);
+}
+function loadView(v) { ({ home: loadHome, calendar: loadCalendar, day: loadDay, list: loadList, closet: loadCloset })[v](); }
+/** 저장한 뒤 새로고침: 지금 화면은 그대로 두고(깜빡임 없이) 최신 내용으로만 바꿈. 다른 화면 기억도 "오래됨" 표시 */
+function refreshCurrent() { staleAll(); S.fresh = true; loadView(S.view); }
+function openDay(date) {
+  if (S.view !== 'day') pushLayer('day');
+  S.dayDate = date; go('day');
+}
+function goBack() { go(S.tab); popLayerByUi('day'); }
+// 폰에서 다른 앱 갔다가 돌아왔는데 날짜가 바뀌어 있으면 새로고침
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.today !== localToday()) { S.today = localToday(); refreshCurrent(); }
+});
+function fabClick() {
+  if (S.view !== 'list') return openQuickActions();
+  openPlanForm(S.listTab === 'wish' ? { status: '하고싶음' } : { date: S.today });
+}
+
+/**
+ * 💡 빠르게 열기: ① 이 기기에 기억해 둔 화면을 바로 보여주고 ② 서버에서 최신 내용을 받아
+ * ③ 바뀐 게 있을 때만 다시 그림. 처음 여는 화면은 뼈대(스켈레톤)를 먼저 보여줌
+ */
+async function loadWithCache(o) {
+  const t = newToken(o.token);
+  const keepDom = S.fresh; S.fresh = false;
+  if (o.initial) { LS.set(o.key, o.initial); markFresh(o.key); o.render(o.initial); return; }   // 서버가 미리 담아 보낸 데이터
+
+  const cached = keepDom ? null : LS.get(o.key);
+  if (cached) o.render(cached);
+  else if (!keepDom) o.skeleton();
+  if (cached && isFresh(o.key)) return;            // 1분 안에 받은 거면 서버에 다시 안 물음
+  syncing(true);
+  try {
+    const data = await o.fetch();
+    if (stale(o.token, t)) return;
+    LS.set(o.key, data); markFresh(o.key);
+    if (!cached || JSON.stringify(cached) !== JSON.stringify(data)) o.render(data);
+  } catch (e) {
+    if (stale(o.token, t)) return;
+    if (cached || keepDom) toast('최신 내용을 못 불러왔어요: ' + e.message, true);
+    else o.error(e);
+  } finally { syncing(false); }
+}
+
+/* ════════════════ 1. 홈 ════════════════ */
+/**
+ * 첫 화면에 같이 온 데이터(홈 + 이번 달 캘린더 + 약속 목록)는 딱 한 번만 사용.
+ * 캘린더·약속은 기억 칸에 미리 넣어 둬서, 탭을 누르면 서버에 안 묻고 바로 뜸
+ */
+function takeBoot() {
+  const b = BOOT; BOOT = null;
+  if (!b || !b.home) return null;
+  const h = b.home;
+  if (b.pushOn) setTimeout(() => toast(b.pushOn === 'same' ? '이 폰은 이미 알림을 받고 있어요' : '알림을 켰어요. 곧 시험 알림이 와요'), 600);
+  if (b.go) setTimeout(() => openGo(b.go), 300);   // 알림을 누르고 들어왔으면 그 화면으로(홈을 먼저 그린 뒤)
+  if (h.coverPhotoId && h.coverThumb) { S.thumbs[h.coverPhotoId] = h.coverThumb; LS.set('th_' + h.coverPhotoId, h.coverThumb); }
+  delete h.coverThumb;                             // api_getHome 결과와 모양을 맞춰서 "바뀐 게 있나" 비교가 정확하게
+  if (b.month && b.ym) { LS.set('month_' + b.ym, b.month); markFresh('month_' + b.ym); }
+  if (b.plans) { LS.set('plans', b.plans); markFresh('plans'); }
+  return h;
+}
+/** 서버가 보낸 go: 'day:날짜' → 그날 화면, 'list:wish|upcoming' → 약속 목록 그 칸 */
+function openGo(go) {
+  const [kind, arg] = go.split(':');
+  if (kind === 'day') openDay(arg);
+  else if (kind === 'list') openListTab(arg);
+}
+function loadHome() {
+  return loadWithCache({
+    key: 'home', token: 'home', initial: takeBoot(),
+    fetch: () => run('api_getHome'),
+    skeleton: () => { $('view-home').innerHTML = `<div class="flex flex-col gap-6">${skel('w-full aspect-[4/3] rounded-3xl')}${skel('h-[80px]')}<div>${skel('h-6 w-28 mb-3')}${skelRows(2)}</div></div>`; },
+    error: e => { $('view-home').innerHTML = errorHtml(e, 'loadHome'); },
+    render: h => {
+      S.me = h.me; S.users = h.users; S.startDate = h.startDate; S.coverPhotoId = h.coverPhotoId; S.annivs = h.annivs || []; S.push = h.push || null;
+      $('headerSub').textContent = namesText();
+      registerPlans(h.upcoming); registerPlans(h.needDiary);
+      $('view-home').innerHTML = renderHome(h);
+      loadCover();
+      loadThumbs(h.recent.map(d => d.photoId).concat((h.memories || []).map(m => m.photoId)));
+    }
+  });
+}
+
+function renderHome(h) {
+  const nameNudge = S.me && S.me.name === '나'
+    ? `<button onclick="openSettings()" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-line text-left shadow-card active:bg-soft">
+        <span class="w-10 h-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">${icon('badge', 'text-[19px]')}</span>
+        <span class="flex-1"><span class="block text-body font-semibold text-ink">내 이름을 정해주세요</span>
+        <span class="block text-small text-muted">지금은 '나'로 보여요. 눌러서 바꿀 수 있어요</span></span>${icon('chevron_right', 'text-[17px] text-faint')}</button>` : '';
+  setTimeout(() => showCelebration(false), 500);
+  return `<div class="flex flex-col gap-5 pb-4">
+    ${countdownHtml()}
+    ${coverHtml(h)}
+    ${nameNudge}
+    ${needDiaryHtml(h.needDiary)}
+    <section>
+      ${foldSection('upcoming', '다가오는 약속', headLink('전체', "openListTab('upcoming')"),
+        (h.upcoming.length ? `<div class="-mx-4 px-4 scroll-px-4 flex gap-2.5 overflow-x-auto snap-x pb-1">${h.upcoming.map(planRow).join('')}</div>`
+        : emptyBox('event_available', '예정된 약속이 없어요', '다음 약속을 잡아볼까요?', `<button onclick="openPlanForm({date: S.today})" class="${BTN_SOFT} mt-4">약속 잡기</button>`)))}
+    </section>
+    ${eventsHtml(h.wishCount)}
+    ${memoriesHtml(h.memories || [])}
+    <section>
+      ${foldSection('recent', '최근 기록', `<span class="text-small text-muted">총 ${h.counts.diaries}개</span>`,
+        h.recent.length ? `<div class="grid grid-cols-2 gap-2.5 items-start">${h.recent.map(memoryCard).join('')}</div>`
+        : emptyBox('auto_stories', '아직 기록이 없어요', '약속을 다녀오면 첫 기록을 남겨봐요'))}
+    </section>
+  </div>`;
+}
+
+/** 시안 5 스토리 프레임 대표 사진 카드 — 사진 아래 깔끔한 흰 띠에 이름 + 1,044일째 알약 */
+function coverHtml(h) {
+  const has = !!h.coverPhotoId;
+  const together = togetherDays(S.today);
+  const badge = together
+    ? `<span class="shrink-0 px-3 py-1 rounded-full bg-primary-soft text-primary-strong text-[12px] font-extrabold">${together.toLocaleString()}일째</span>`
+    : `<button onclick="openSettings()" class="shrink-0 h-8 px-3 rounded-full bg-primary-soft text-primary-strong text-small font-bold flex items-center gap-1">${icon('event', 'text-[14px]')}처음 만난 날</button>`;
+  return `<section class="rounded-[28px] bg-white border border-line shadow-card p-3">
+    <div class="relative w-full ${has ? 'aspect-[4/3]' : 'h-[156px]'} rounded-[20px] overflow-hidden" style="background:linear-gradient(135deg,#FFD6E4 0%,#F8D8F0 52%,#D9E4FF 100%)">
+      <img id="coverImg" alt="대표 사진" class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-500">
+      ${has ? '' : `<button id="coverEmpty" onclick="pickCover()" class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 active:bg-black/5">
+          <span class="w-11 h-11 rounded-2xl bg-white/90 text-primary shadow-card flex items-center justify-center">${icon('add_photo_alternate', 'text-[22px]')}</span>
+          <span class="text-small font-bold text-ink/80">눌러서 대표 사진 올리기</span></button>`}
+      <div id="coverShade" class="${has ? '' : 'hidden '}absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent pointer-events-none"></div>
+      <div id="coverSpin" class="hidden absolute inset-0 flex items-center justify-center bg-white/45"><div class="spinner"></div></div>
+    </div>
+    <div class="flex items-center justify-between gap-2 pt-3 px-1.5 pb-0.5">
+      <div class="min-w-0">
+        <h2 id="coverNames" class="text-[16.5px] font-extrabold text-ink truncate leading-tight">${esc(namesText())}</h2>
+        <p class="text-[11.5px] text-muted mt-0.5">${S.startDate ? `${S.startDate.replace(/-/g, '.')}부터 함께` : '우리 둘의 약속과 기록'}</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="coverCrop" onclick="reCropCover()" aria-label="대표 사진 위치 맞추기" title="위치 맞추기"
+          class="${has ? '' : 'hidden '}w-7 h-7 rounded-full bg-soft text-muted flex items-center justify-center active:bg-primary-soft active:text-primary transition">
+          ${icon('crop', 'text-[14px]')}</button>
+        <button id="coverChange" onclick="pickCover()" aria-label="대표 사진 바꾸기" title="대표 사진 바꾸기"
+          class="${has ? '' : 'hidden '}w-7 h-7 rounded-full bg-soft text-muted flex items-center justify-center active:bg-primary-soft active:text-primary transition">
+          ${icon('photo_camera', 'text-[14px]')}</button>
+        ${badge}
+      </div>
+    </div>
+  </section>`;
+}
+function showCover(src) {
+  const img = $('coverImg'); if (!img || !src) return;
+  img.src = src; img.classList.remove('opacity-0');
+  img.parentElement.classList.remove('h-[156px]'); img.parentElement.classList.add('aspect-[4/3]');
+  const empty = $('coverEmpty'); if (empty) empty.remove();
+  ['coverShade', 'coverCrop', 'coverChange'].forEach(id => { const el = $(id); if (el) el.classList.remove('hidden'); });
+}
+/** 대표 사진을 못 불러왔을 때 이유를 한 번만 알려줌 (같은 사진으로 홈을 다시 그릴 때마다 반복해서 뜨지 않게) */
+function coverWarn(id, msg) {
+  if (S.coverWarned === id) return;
+  S.coverWarned = id;
+  toast(msg, true, 9000);
+}
+async function loadCover() {
+  const id = S.coverPhotoId;
+  if (!id || !$('coverImg')) return;
+  let src = S.fulls[id];
+  if (!src) { const saved = LS.get('cover'); if (saved && saved.id === id) src = saved.src; }
+  if (src) { S.fulls[id] = src; showCover(src); return; }
+  if (S.thumbs[id] && S.thumbs[id] !== 'none') showCover(S.thumbs[id]);   // 작은 사진이라도 먼저
+  const sp = $('coverSpin'); if (sp) sp.classList.remove('hidden');
+  try {
+    src = await run('api_getPhoto', id);
+    if (S.coverPhotoId !== id) return;
+    if (!src) { coverWarn(id, '대표 사진 파일을 찾을 수 없어요 (드라이브에서 지워졌을 수 있어요)'); return; }
+    S.fulls[id] = src; LS.set('cover', { id, src });
+    showCover(src);
+  } catch (e) { if (S.coverPhotoId === id) coverWarn(id, '대표 사진을 못 불러왔어요: ' + (e && e.message || e)); }   // 배경은 그라데이션 그대로, 이유는 알림으로
+  finally { const sp2 = $('coverSpin'); if (sp2) sp2.classList.add('hidden'); }
+}
+function pickCover() { if (S.coverBusy) return; const inp = $('coverPicker'); inp.value = ''; inp.click(); }
+$('coverPicker').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try { openCoverCrop(await loadImage(f)); }
+  catch (err) { toast('사진을 열 수 없어요: ' + (err && err.message || err), true); }
+});
+async function reCropCover() {
+  if (S.coverBusy) return;
+  const id = S.coverPhotoId;
+  let src = (id && S.fulls[id]) || (LS.get('cover') && LS.get('cover').id === id && LS.get('cover').src);
+  if (!src && id) { try { src = await run('api_getPhoto', id); } catch (e) {} }
+  if (!src) return toast('대표 사진을 먼저 불러와 주세요', true);
+  const img = new Image();
+  img.onload = () => openCoverCrop(img);
+  img.onerror = () => toast('사진을 열 수 없어요', true);
+  img.src = src;
+}
+let CROP = null;
+function openCoverCrop(img) {
+  CROP = { img, zoom: 1, ox: 0, oy: 0, drag: null };
+  openSheet('대표 사진 위치 맞추기', `
+    <div id="cropBox" class="relative w-full aspect-[4/3] rounded-[20px] overflow-hidden bg-ink/5 select-none cursor-grab" style="touch-action:none">
+      <img id="cropImg" alt="미리보기" draggable="false" class="absolute max-w-none pointer-events-none">
+    </div>
+    <div class="flex items-center gap-3 mt-4 px-1">
+      <span class="text-small font-semibold text-muted shrink-0">확대</span>
+      <input id="cropZoom" type="range" min="1" max="3" step="0.02" value="1" class="w-full accent-primary">
+    </div>
+    <p class="text-[12px] text-muted text-center mt-2">사진을 드래그해서 4:3 틀 안에 맞추세요</p>
+    <div class="grid grid-cols-2 gap-2.5 mt-4">
+      <button type="button" onclick="closeSheet()" class="h-[46px] rounded-xl bg-white border border-line text-muted font-bold">취소</button>
+      <button type="button" id="cropApply" onclick="applyCoverCrop()" class="h-[46px] rounded-xl bg-primary text-white font-bold active:bg-primary-strong">적용</button>
+    </div>`);
+  const box = $('cropBox'), el = $('cropImg'), zoomEl = $('cropZoom');
+  el.src = /^blob:/i.test(img.src) ? toJpeg(img, 1200, 0.9) : img.src;
+  const renderCrop = () => {
+    if (!CROP) return;
+    const bw = box.clientWidth || 320, bh = box.clientHeight || (bw * 3 / 4);
+    const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
+    const s = Math.max(bw / nw, bh / nh) * CROP.zoom;
+    const rw = nw * s, rh = nh * s;
+    const maxX = Math.max(0, (rw - bw) / 2), maxY = Math.max(0, (rh - bh) / 2);
+    CROP.ox = Math.max(-maxX, Math.min(maxX, CROP.ox));
+    CROP.oy = Math.max(-maxY, Math.min(maxY, CROP.oy));
+    const left = (bw - rw) / 2 + CROP.ox, top = (bh - rh) / 2 + CROP.oy;
+    el.style.width = rw + 'px'; el.style.height = rh + 'px';
+    el.style.left = left + 'px'; el.style.top = top + 'px';
+    CROP.rect = { sx: -left / s, sy: -top / s, sw: bw / s, sh: bh / s };
+  };
+  box.addEventListener('pointerdown', e => {
+    if (!CROP) return;
+    box.setPointerCapture(e.pointerId);
+    CROP.drag = { x: e.clientX, y: e.clientY, ox: CROP.ox, oy: CROP.oy };
+  });
+  box.addEventListener('pointermove', e => {
+    if (!CROP || !CROP.drag) return;
+    CROP.ox = CROP.drag.ox + (e.clientX - CROP.drag.x);
+    CROP.oy = CROP.drag.oy + (e.clientY - CROP.drag.y);
+    renderCrop();
+  });
+  box.addEventListener('pointerup', () => { if (CROP) CROP.drag = null; });
+  box.addEventListener('pointercancel', () => { if (CROP) CROP.drag = null; });
+  zoomEl.addEventListener('input', () => { if (!CROP) return; CROP.zoom = Number(zoomEl.value) || 1; renderCrop(); });
+  requestAnimationFrame(renderCrop);
+}
+function cropToJpeg(img, rect, w, h, q) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, w, h);
+  return c.toDataURL('image/jpeg', q);
+}
+async function applyCoverCrop() {
+  if (!CROP || !CROP.rect || S.coverBusy) return;
+  const { img, rect } = CROP;
+  CROP = null;
+  closeSheet();
+  const full = cropToJpeg(img, rect, 1600, 1200, 0.85);
+  const thumb = cropToJpeg(img, rect, 400, 300, 0.75);
+  await saveCoverPair(full, thumb);
+}
+async function saveCoverPair(full, thumb) {
+  S.coverBusy = true;
+  const sp = $('coverSpin'); if (sp) sp.classList.remove('hidden');
+  try {
+    showCover(full);                                   // 올라가는 동안에도 바로 보여주기
+    const ph = await run('api_uploadCover', { full, thumb });
+    S.coverPhotoId = ph.id; S.fulls[ph.id] = full; S.thumbs[ph.id] = thumb;
+    LS.set('cover', { id: ph.id, src: full }); LS.set('th_' + ph.id, thumb);
+    const h = LS.get('home'); if (h) { h.coverPhotoId = ph.id; LS.set('home', h); }
+    toast('대표 사진을 바꿨어요');
+  } catch (e) {
+    // 저장이 실패하면 "올라간 척" 보이던 미리보기를 지우고(안 지우면 진짜 저장된 걸로 오해), 이유를 오래 보여줌
+    S.fulls = {}; LS.clear(k => k === 'rb_cover'); loadHome();
+    toast('대표 사진이 저장되지 않았어요: ' + (e && e.message || e), true, 9000);
+  } finally {
+    S.coverBusy = false;
+    const sp2 = $('coverSpin'); if (sp2) sp2.classList.add('hidden');
+  }
+}
+
+/** 홈: 날짜 지났는데 기록 안 한 약속 → "다녀온 약속, 기록해볼까요?" */
+function needDiaryHtml(list) {
+  const hidden = LS.get('ndHide') || {};
+  list = (list || []).filter(p => !hidden[p.id]);
+  if (!list.length) return '';
+  return `<section id="ndList" class="flex flex-col gap-2">${list.map(p => `<div data-id="${p.id}" ontouchstart="ndTouch(event,this)" ontouchmove="ndTouch(event,this)" ontouchend="ndTouch(event,this)" class="relative w-full rounded-2xl bg-tint border border-mint/80 px-3.5 py-3 shadow-card flex items-center justify-between gap-2.5 transition-transform">
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="w-9 h-9 rounded-xl bg-white text-primary flex items-center justify-center shrink-0 shadow-card">${icon('edit_calendar', 'text-[18px]')}</span>
+      <div class="flex flex-col min-w-0"><span class="text-[11px] text-primary font-semibold">다녀온 약속 기록하기</span>
+        <span class="text-body font-semibold text-ink truncate">${esc(p.title)}</span>
+        <span class="text-tiny text-muted">${ymd(p.date).m}월 ${ymd(p.date).d}일</span></div></div>
+    <button onclick="openRecordVisit('${p.id}')" class="shrink-0 h-9 px-3.5 rounded-full bg-primary text-white text-small font-semibold active:bg-primary-strong">기록</button>
+    <button onclick="ndHide(this.parentNode)" aria-label="닫기" class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-white border border-line shadow-card flex items-center justify-center text-faint active:text-danger">${icon('close', 'text-[13px]')}</button></div>`).join('')}</section>`;
+}
+/** 홈 "다녀온 약속" 카드 닫기 — 이 폰에만 기억(달력의 그날 화면에선 계속 기록 가능) */
+function ndHide(card) {
+  const m = LS.get('ndHide') || {}; m[card.dataset.id] = 1; LS.set('ndHide', m);
+  card.style.transition = 'transform .2s, opacity .2s';
+  card.style.transform = 'translateX(' + (card._dx < 0 ? '-' : '') + '110%)'; card.style.opacity = '0';
+  setTimeout(() => { const sec = card.parentNode; card.remove(); if (sec && !sec.children.length) sec.remove(); }, 200);
+}
+/** 옆으로 밀어서 닫기 (80px 넘게 밀면 닫힘, 세로 스크롤은 그대로) */
+function ndTouch(e, card) {
+  const t = e.changedTouches[0];
+  if (e.type === 'touchstart') { card._x = t.clientX; card._y = t.clientY; card._dx = 0; card._sw = null; card.style.transition = 'none'; return; }
+  const dx = t.clientX - card._x, dy = t.clientY - card._y;
+  if (card._sw === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) card._sw = Math.abs(dx) > Math.abs(dy);
+  if (!card._sw) return;
+  if (e.type === 'touchmove') { card._dx = dx; card.style.transform = 'translateX(' + dx + 'px)'; card.style.opacity = String(Math.max(0.3, 1 - Math.abs(dx) / 300)); return; }
+  if (Math.abs(dx) > 80) ndHide(card);
+  else { card.style.transition = 'transform .2s, opacity .2s'; card.style.transform = ''; card.style.opacity = ''; }
+}
+/** 홈: 다가오는 기념일 + 하고 싶은 것 — 시안 5 통합 화이트 카드 */
+function eventsHtml(wishCount) {
+  const until = numToStr(dayNum(S.today) + 364);   // 365면 오늘 생일이 내년 것까지 두 번 나옴
+  const list = annivEvents(S.today, until).slice(0, annivPref().count);
+  const fold = body => foldSection('anniv', '기념일 · 위시', headLink('관리', 'openAnnivManager()'), body);
+  const rows = list.length ? list.map((e, i) => {
+    const n = diffDays(S.today, e.date), p = ymd(e.date);
+    return `<button onclick="openDay('${e.date}')" class="w-full flex items-center justify-between gap-3 py-2.5 text-left active:opacity-75">
+      <span class="flex items-center gap-3 min-w-0">
+        ${annivBadge(e, 'w-9 h-9 rounded-xl')}
+        <span class="flex flex-col min-w-0"><span class="text-body font-bold text-ink truncate">${esc(e.name)}</span>
+          <span class="text-[11.5px] text-muted">${p.m}월 ${p.d}일 (${DOW[dow(e.date)]})</span></span></span>
+      <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${i === 0 ? 'bg-primary-soft text-primary-strong' : 'bg-soft text-muted'}">${n === 0 ? '오늘' : 'D-' + n}</span></button>`;
+  }).join('') : `<button onclick="openAnnivManager()" class="w-full flex items-center gap-3 py-2.5 text-left active:opacity-75">
+      ${annivBadge({ kind: 'custom' }, 'w-9 h-9 rounded-xl')}
+      <span class="flex-1"><span class="block text-body font-bold text-ink">기념일·생일을 등록해보세요</span>
+      <span class="block text-[11.5px] text-muted">처음 만난 날을 넣으면 100일·주년도 자동 계산해요</span></span>${icon('chevron_right', 'text-[16px] text-faint')}</button>`;
+  const wishRow = wishCount ? `<button onclick="openListTab('wish')" class="w-full flex items-center justify-between gap-3 py-2.5 text-left active:opacity-75">
+    <span class="flex items-center gap-3 min-w-0">
+      <span class="w-9 h-9 rounded-xl bg-secondary-soft text-secondary flex items-center justify-center shrink-0">${icon('bookmark', 'text-[17px]')}</span>
+      <span class="flex flex-col min-w-0"><span class="text-body font-bold text-ink">하고 싶은 것 ${wishCount}개</span>
+        <span class="text-[11.5px] text-muted">위시리스트 모아보기</span></span></span>
+    ${icon('chevron_right', 'text-[16px] text-faint')}</button>` : '';
+  return `<section>${fold(`<div class="rounded-[24px] bg-white border border-line shadow-card px-4 py-1.5 divide-y divide-line/80">${rows}${wishRow}</div>`)}</section>`;
+}
+/** 홈: 그때 오늘 (1주·1달·1년 전 같은 날 기록) — 없으면 안 보임 */
+function memoriesHtml(list) {
+  if (!list.length) return '';
+  return `<section>${foldSection('memories', '그때 오늘', '<span class="text-small text-muted">추억 되짚기</span>',
+    `<div class="-mx-4 px-4 scroll-px-4 flex gap-3 overflow-x-auto snap-x pb-1">${list.map(m =>
+    `<button onclick="openDay('${m.date}')" class="shrink-0 w-[76%] max-w-[280px] text-left rounded-[22px] bg-white border border-line shadow-card overflow-hidden snap-start active:scale-[0.99] transition">
+      <div class="relative aspect-[16/10] bg-soft">${m.photoId ? thumbImg(m.photoId) : `<div class="absolute inset-0 flex items-center justify-center text-primary/35">${icon('history', 'text-[34px]')}</div>`}
+        <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/45 backdrop-blur text-white text-[11px] font-bold">${m.label}</span></div>
+      <div class="p-3"><p class="text-body font-bold text-ink truncate">${esc(m.title)}</p><p class="text-tiny text-muted mt-0.5">${m.date.replace(/-/g, '.')}</p></div>
+    </button>`).join('')}</div>`)}</section>`;
+}
+/** 시안 5 홈 다가오는 약속: 뽀짝한 가로 파스텔 카드(누구 일정인지 색 + 흰 D-day 알약) */
+function planRow(p) {
+  const pp = ymd(p.date);
+  const sub = [p.date === S.today ? '오늘' : `${pp.m}/${pp.d}(${DOW[dow(p.date)]})`, esc(timeText(p)) || '종일'].filter(Boolean).join(' · ');
+  const pill = p.date >= S.today && p.status === '예정' ? dLabel(p.date) : (STATUS_LABEL[p.status] || p.status);
+  return `<button onclick="openDay('${p.date}')" class="shrink-0 w-[132px] h-[112px] snap-start rounded-[22px] ${whoCls(p)} who-fill p-3 text-left flex flex-col justify-between shadow-card active:scale-[0.97] transition">
+    <div class="flex items-center justify-between gap-1">
+      <span class="px-2 py-0.5 rounded-full bg-white/85 text-[11px] font-extrabold">${esc(pill)}</span>
+      <span class="text-[11px] font-bold opacity-75">${esc(p.who || '우리')}</span>
+    </div>
+    <div class="min-w-0">
+      <p class="text-[14.5px] font-extrabold leading-snug truncate ${p.status === '취소' ? 'line-through opacity-60' : ''}">${esc(p.title)}</p>
+      <p class="text-[11px] opacity-80 truncate mt-0.5">${sub}</p>
+    </div></button>`;
+}
+function memoryCard(d) {
+  return `<button onclick="openDay('${d.date}')" class="text-left rounded-[22px] bg-white border border-line shadow-card overflow-hidden active:scale-[0.98] transition">
+    <div class="relative aspect-[4/3] bg-soft">
+      ${d.photoId ? thumbImg(d.photoId) : `<div class="absolute inset-0 flex items-center justify-center text-primary/35">${icon('auto_stories', 'text-[28px]')}</div>`}
+      <span class="absolute bottom-2 left-2 pl-0.5 pr-2 py-0.5 rounded-full bg-white/95 border border-line text-[11px] font-bold text-ink flex items-center gap-1">${face(d.author, 17)}${esc(d.author)}</span>
+    </div>
+    <div class="p-3"><p class="text-body font-bold text-ink truncate">${esc(d.title || snippet(d.content) || '제목 없음')}</p>
+    <p class="text-tiny text-muted mt-0.5">${ymd(d.date).m}월 ${ymd(d.date).d}일</p></div></button>`;
+}
+function openQuickActions() {
+  const row = (onclick, ic, label, desc) => `<button onclick="${onclick}" class="w-full flex items-center gap-3.5 p-3.5 rounded-2xl bg-soft border border-line/60 text-left active:bg-primary-soft transition">
+    <span class="w-10 h-10 rounded-xl bg-white text-primary flex items-center justify-center shadow-card shrink-0">${icon(ic, 'text-[19px]')}</span>
+    <span class="flex-1"><span class="block text-body font-semibold text-ink">${label}</span><span class="block text-small text-muted">${desc}</span></span>${icon('chevron_right', 'text-[17px] text-faint')}</button>`;
+  openSheet('무엇을 할까요?', `<div class="flex flex-col gap-2">
+    ${row("openPlanForm({date: S.today})", 'event', '약속 추가', '날짜·시간·장소를 정해요')}
+    ${row("openPlanForm({status: '하고싶음'})", 'bookmark', '하고 싶은 것 적기', '날짜는 나중에 정해도 돼요')}
+    ${row("openDiaryForm({date: S.today})", 'edit_note', '오늘 일기 쓰기', '오늘 있었던 일을 남겨요')}
+    ${row("openUpload(S.today, '')", 'add_photo_alternate', '사진 올리기', '앨범에서 골라 오늘 날짜에 올려요')}
+  </div>`);
+}
+
+/* ════════════════ 2. 캘린더 ════════════════ */
+function calendarHead() {
+  const p = ymd(S.ym + '-01');
+  const addDate = S.calSelected || (S.ym === S.today.slice(0, 7) ? S.today : S.ym + '-01');
+  return `<div class="flex items-center justify-between mb-3.5">
+    <div class="flex items-center gap-1">
+      <h2 class="text-[21px] leading-[28px] font-extrabold tracking-tight text-ink">${p.y}년 ${p.m}월</h2>
+      <button onclick="shiftMonth(-1)" aria-label="이전 달" class="w-8 h-8 rounded-full flex items-center justify-center text-muted active:bg-primary-soft">${icon('chevron_left', 'text-[17px]')}</button>
+      <button onclick="shiftMonth(1)" aria-label="다음 달" class="w-8 h-8 -ml-1 rounded-full flex items-center justify-center text-muted active:bg-primary-soft">${icon('chevron_right', 'text-[17px]')}</button>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button onclick="goThisMonth()" class="h-8 px-3 rounded-full bg-primary-soft text-primary-strong text-[12px] font-extrabold active:opacity-80">오늘</button>
+      <button onclick="openPlanForm({date: S.calSelected || '${addDate}'})" aria-label="새 약속 추가" class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow-card active:bg-primary-strong">${icon('add', 'text-[17px]')}</button>
+    </div>
+  </div>`;
+}
+function loadCalendar() {
+  if (!S.ym) S.ym = S.today.slice(0, 7);
+  const ym = S.ym;
+  return loadWithCache({
+    key: 'month_' + ym, token: 'cal',
+    fetch: () => run('api_getMonth', ym),
+    skeleton: () => {
+      const allPlans = LS.get('plans');
+      const plans = Array.isArray(allPlans) ? allPlans.filter(p => String(p.date || '').startsWith(ym)) : [];
+      const draft = { plans, diaries: [], photos: [], annivs: S.annivs || [], startDate: S.startDate || '' };
+      registerPlans(draft.plans);
+      S.calMonthData = draft;
+      if (!S.calSelected || !S.calSelected.startsWith(ym)) S.calSelected = ym === S.today.slice(0, 7) ? S.today : ym + '-01';
+      $('view-calendar').innerHTML = calendarHead() + renderCalendar(draft);
+    },
+    error: e => { $('view-calendar').innerHTML = calendarHead() + errorHtml(e, 'loadCalendar'); },
+    render: m => {
+      registerPlans(m.plans);
+      S.annivs = m.annivs || []; S.startDate = m.startDate || S.startDate;
+      S.calMonthData = m;
+      if (!S.calSelected || !S.calSelected.startsWith(ym)) S.calSelected = ym === S.today.slice(0, 7) ? S.today : ym + '-01';
+      $('view-calendar').innerHTML = calendarHead() + renderCalendar(m);
+      const first = {};
+      m.photos.forEach(ph => { if (!first[ph.date]) first[ph.date] = ph.id; });
+      loadThumbs(Object.values(first));
+      prefetchMonth(ym, 1);
+    }
+  });
+}
+function prefetchMonth(ym, delta) {
+  const p = ymd(ym + '-01'), d = new Date(p.y, p.m - 1 + delta, 1);
+  const nextYm = d.getFullYear() + '-' + pad(d.getMonth() + 1);
+  if (LS.get('month_' + nextYm) && isFresh('month_' + nextYm)) return;
+  run('api_getMonth', nextYm).then(m => { if (m) { LS.set('month_' + nextYm, m); markFresh('month_' + nextYm); } }).catch(() => {});
+}
+function shiftMonth(n) { const p = ymd(S.ym + '-01'), d = new Date(p.y, p.m - 1 + n, 1); S.ym = d.getFullYear() + '-' + pad(d.getMonth() + 1); S.calSelected = null; loadCalendar(); }
+function goThisMonth() { S.ym = S.today.slice(0, 7); S.calSelected = S.today; loadCalendar(); }
+function groupByDate(arr) { const o = {}; (arr || []).forEach(x => { (o[x.date] = o[x.date] || []).push(x); }); return o; }
+
+/** 한 주(7칸)의 연속 기간 일정(같은 groupId)을 같은 줄(lane)에 맞춰 연결 막대로 배치 */
+function buildWeekLanes(week, P) {
+  const slots = Array.from({ length: 7 }, () => []);
+  const usedIds = Array.from({ length: 7 }, () => new Set());
+  const byGroup = {};
+  week.forEach((cell, col) => {
+    if (!cell.inMonth) return;
+    (P[cell.ds] || []).forEach(pl => {
+      if (pl.groupId && pl.status !== '취소') (byGroup[pl.groupId] = byGroup[pl.groupId] || []).push({ col, pl });
+    });
+  });
+  const spans = [];
+  Object.keys(byGroup).forEach(gid => {
+    const arr = byGroup[gid].sort((a, b) => a.col - b.col);
+    let runStart = 0;
+    for (let i = 1; i <= arr.length; i++) {
+      if (i === arr.length || arr[i].col !== arr[i - 1].col + 1) {
+        if (i - runStart >= 2) spans.push(arr.slice(runStart, i));
+        runStart = i;
+      }
+    }
+  });
+  spans.sort((a, b) => a[0].col - b[0].col || b.length - a.length);
+  spans.forEach(sp => {
+    let lane = 0;
+    while (sp.some(x => slots[x.col][lane])) lane++;
+    sp.forEach((x, idx) => {
+      const pos = idx === 0 ? 'start' : idx === sp.length - 1 ? 'end' : 'mid';
+      slots[x.col][lane] = { pl: x.pl, pos, span: idx === 0 ? sp.length : 0 };
+      usedIds[x.col].add(x.pl.id);
+    });
+  });
+  week.forEach((cell, col) => {
+    if (!cell.inMonth) return;
+    (P[cell.ds] || []).forEach(pl => {
+      if (usedIds[col].has(pl.id)) return;
+      let lane = 0;
+      while (slots[col][lane]) lane++;
+      slots[col][lane] = { pl, pos: 'single' };
+    });
+  });
+  return slots;
+}
+
+function renderCalendar(m) {
+  const P = groupByDate(m.plans), D = groupByDate(m.diaries), Ph = groupByDate(m.photos);
+  const p = ymd(S.ym + '-01');
+  const first = new Date(p.y, p.m - 1, 1).getDay(), dim = new Date(p.y, p.m, 0).getDate(), prevDim = new Date(p.y, p.m - 1, 0).getDate();
+  const monthEvents = annivEvents(S.ym + '-01', S.ym + '-' + pad(dim)), E = groupByDate(monthEvents);
+  if (!S.calSelected || !S.calSelected.startsWith(S.ym)) S.calSelected = S.ym === S.today.slice(0, 7) ? S.today : S.ym + '-01';
+  const grid = [];
+  for (let i = 0; i < first; i++) grid.push({ inMonth: false, d: prevDim - first + 1 + i, wd: i });
+  for (let d = 1; d <= dim; d++) grid.push({ inMonth: true, d, ds: S.ym + '-' + pad(d), wd: (first + d - 1) % 7 });
+  const trailing = 42 - grid.length;
+  for (let i = 1; i <= trailing; i++) grid.push({ inMonth: false, d: i, wd: (grid.length) % 7 });
+  const faded = (n, i) => `<div class="h-[88px] flex justify-center pt-1.5 text-[11px] font-medium ${i === 0 ? 'text-sun/35' : i === 6 ? 'text-sat/35' : 'text-faint/45'}">${n}</div>`;
+  let cells = '';
+  for (let w = 0; w < grid.length; w += 7) {
+    const week = grid.slice(w, w + 7), lanes = buildWeekLanes(week, P);
+    week.forEach((cell, col) => {
+      cells += cell.inMonth ? dayCell(cell.ds, cell.d, P[cell.ds], D[cell.ds], Ph[cell.ds], E[cell.ds], lanes[col]) : faded(cell.d, cell.wd);
+    });
+  }
+  const weekHead = DOW.map((w, i) => `<span class="text-[11.5px] font-semibold py-1.5 ${i === 0 ? 'text-sun' : i === 6 ? 'text-sat' : 'text-muted'}">${w}</span>`).join('');
+  const addDate = S.calSelected || (S.ym === S.today.slice(0, 7) ? S.today : S.ym + '-01');
+  const nextEventDate = (monthEvents.filter(e => e.date >= S.today)[0] || {}).date;
+  return `<div class="flex flex-col gap-4 pb-4">
+    <div class="-mx-1 sm:mx-0 rounded-[28px] bg-white border border-line shadow-card px-1.5 pt-2.5 pb-2.5">
+      <div class="grid grid-cols-7 text-center mb-1">${weekHead}</div>
+      <div class="grid grid-cols-7 gap-y-1 gap-x-[1px]">${cells}</div>
+      <div class="mt-2.5 pt-2.5 border-t border-line flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] text-muted px-2">
+        <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full bg-[#D8C5D0]"></span>사진</span>
+        ${Object.keys(WHO_CLS).map(w => `<span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full ${WHO_CLS[w]} who-dot"></span>${w}</span>`).join('')}
+        <span class="flex items-center gap-1">${annivGlyph({ kind: 'custom' }, 13)}기념일</span>
+      </div>
+    </div>
+    <div id="calDayPanel">${calDayPanelHtml(S.calSelected, P, D, Ph, E)}</div>
+    ${monthEvents.length ? `<section>${foldSection('monthAnniv', '이번 달 기념일', `<span class="text-small text-muted">${monthEvents.length}건</span>`,
+      `<div class="flex flex-wrap gap-2">${monthEvents.map(e => {
+        const near = e.date === nextEventDate, n = diffDays(S.today, e.date), pe = ymd(e.date);
+        return `<button onclick="openDay('${e.date}')" class="inline-flex items-center gap-2 min-h-[38px] pl-2.5 pr-1.5 rounded-full bg-white border border-line shadow-card active:bg-soft">
+          ${annivGlyph(e, 18)}<span class="text-small font-bold text-ink">${esc(e.name)}</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${near ? 'bg-primary text-white' : 'bg-primary-soft text-primary-strong'}">${pad(pe.m)}.${pad(pe.d)}${n > 0 && near ? ' D-' + n : ''}</span></button>`;
+      }).join('')}</div>`)}</section>` : ''}
+    <section>
+      <div class="flex items-center justify-between mb-1 min-h-[36px]"><h3 class="text-head text-ink">${p.m}월 전체 약속</h3><span class="text-small text-muted">총 ${m.plans.length}개</span></div>
+      ${m.plans.length ? monthPlanGroups(m.plans) : emptyBox('event_busy', p.m + '월 약속이 없어요')}
+    </section>
+  </div>`;
+}
+/** 달력 한 칸: 시안 5 젤리형 4글자 이상 표시 + 연속 기간 막대 + 선택 표시 */
+function dayCell(ds, d, plans, diaries, photos, events, laneSlots) {
+  const wd = dow(ds), isToday = ds === S.today, isSel = ds === S.calSelected;
+  const numColor = wd === 0 ? 'text-sun' : wd === 6 ? 'text-sat' : 'text-ink';
+  const selCls = isSel ? 'ring-2 ring-primary bg-primary-soft' : (events ? 'bg-soft' : 'active:bg-soft');
+  if (photos && photos.length) {    // 사진 있는 날: 칸 전체에 사진
+    return `<button data-cal-day="${ds}" onclick="selectCalDay('${ds}')" aria-label="${d}일" class="relative h-[88px] rounded-xl overflow-hidden bg-soft ${isSel ? 'ring-2 ring-primary' : isToday ? 'ring-2 ring-primary/50' : ''}">
+      ${thumbImg(photos[0].id)}
+      <span class="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/25"></span>
+      <span class="absolute top-1.5 inset-x-0 text-center text-[11.5px] font-bold text-white drop-shadow">${d}</span>
+      ${events ? `<span class="absolute bottom-1 right-1 rounded-full bg-white/95 p-[1.5px]">${annivGlyph(events[0], 12)}</span>` : ''}
+      ${plans ? '<span class="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-white"></span>' : ''}</button>`;
+  }
+  const num = isToday
+    ? `<span class="w-5 h-5 rounded-full bg-primary text-white text-[11px] font-bold flex items-center justify-center">${d}</span>`
+    : `<span class="h-5 flex items-center text-[11.5px] font-semibold ${numColor}">${d}</span>`;
+  let extra = '';
+  const slots = laneSlots || [];
+  const totalPlans = plans ? plans.length : 0;
+  if (totalPlans) {
+    const visibleCount = totalPlans > 3 ? 2 : Math.min(3, slots.length);
+    const bars = [];
+    for (let i = 0; i < visibleCount; i++) {
+      const s = slots[i];
+      if (!s) { bars.push('<span class="cal-chip opacity-0" aria-hidden="true">.</span>'); continue; }
+      const pl = s.pl, posCls = 'cal-' + s.pos;
+      const colorCls = pl.status === '취소' ? 'bg-soft-2 text-faint line-through' : whoCls(pl) + ' who-fill';
+      const label = s.pos === 'start' ? `<span class="cal-span-lbl" style="width:calc(${s.span * 100}% - ${(s.span - 1) * 2}px)">${esc(pl.title)}</span>&nbsp;` : (s.pos === 'mid' || s.pos === 'end') ? '&nbsp;' : esc(pl.title);
+      bars.push(`<span class="cal-chip ${posCls} ${colorCls}">${label}</span>`);
+    }
+    if (totalPlans > 3) bars.push(`<span class="text-[10px] leading-[13px] font-semibold text-muted text-center">+${totalPlans - 2}</span>`);
+    extra = `<span class="w-full flex flex-col gap-[2px] text-center">${bars.join('')}</span>`;
+  } else if (events) {
+    extra = `<span class="mt-1">${annivGlyph(events[0], 18)}</span>`;
+  } else if (diaries && diaries.length) {
+    extra = '<span class="mt-2 w-1.5 h-1.5 rounded-full bg-primary"></span>';
+  }
+  return `<button data-cal-day="${ds}" onclick="selectCalDay('${ds}')" aria-label="${d}일" class="relative h-[88px] rounded-xl flex flex-col items-center pt-1 gap-0.5 transition ${selCls}">${num}${extra}</button>`;
+}
+/** 달력 날짜 선택: 처음 누르면 아래 미리보기 전환, 이미 선택된 날짜를 한 번 더 누르면 하루 기록으로 이동 */
+function selectCalDay(ds) {
+  if (S.calSelected === ds) return openDay(ds);
+  S.calSelected = ds;
+  const m = S.calMonthData;
+  if (!m) return openDay(ds);
+  const P = groupByDate(m.plans), D = groupByDate(m.diaries), Ph = groupByDate(m.photos);
+  const p = ymd(S.ym + '-01'), dim = new Date(p.y, p.m, 0).getDate();
+  const E = groupByDate(annivEvents(S.ym + '-01', S.ym + '-' + pad(dim)));
+  document.querySelectorAll('#view-calendar [data-cal-day]').forEach(btn => {
+    const on = btn.getAttribute('data-cal-day') === ds;
+    btn.classList.toggle('ring-2', on);
+    btn.classList.toggle('ring-primary', on);
+    btn.classList.toggle('bg-primary-soft', on);
+  });
+  const panel = $('calDayPanel');
+  if (panel) panel.innerHTML = calDayPanelHtml(ds, P, D, Ph, E);
+}
+/** 달력 바로 아래: 선택한 날짜의 약속·기념일·기록 미리보기 */
+function calDayPanelHtml(ds, P, D, Ph, E) {
+  if (!ds) return '';
+  const plans = P[ds] || [], diaries = D[ds] || [], photos = Ph[ds] || [], evs = E[ds] || [];
+  const meta = [diaries.length ? `일기 ${diaries.length}` : '', photos.length ? `사진 ${photos.length}` : ''].filter(Boolean).join(' · ');
+  const body = plans.length
+    ? `<div class="flex flex-col divide-y divide-line/80">${plans.map(pl => `<button onclick="openDay('${ds}')" class="w-full py-2.5 flex items-center justify-between gap-2.5 text-left active:opacity-75">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0 ${whoCls(pl)} who-dot"></span>
+          <span class="min-w-0 flex flex-col"><span class="text-body font-bold truncate ${pl.status === '취소' ? 'line-through text-faint' : 'text-ink'}">${esc(pl.title)}</span>
+            <span class="text-tiny text-muted truncate">${[esc(timeText(pl)) || '종일', pl.place ? esc(pl.place) : ''].filter(Boolean).join(' · ')}</span></span></span>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${whoCls(pl)} who-fill">${esc(pl.who || '우리')}</span></button>`).join('')}</div>`
+    : `<p class="text-small text-muted py-3">이 날은 등록된 약속이 없어요.</p>`;
+  return `<section class="rounded-[24px] bg-white border border-line shadow-card p-4">
+    <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-line/80">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-head text-ink truncate">${fmtKDate(ds)}</span>
+        ${evs.length ? `<span class="px-2 py-0.5 rounded-full bg-primary-soft text-primary-strong text-[11px] font-bold truncate">${esc(evs[0].name)}</span>` : ''}
+      </div>
+      <button onclick="openDay('${ds}')" class="shrink-0 h-8 px-2.5 rounded-full bg-primary-soft text-primary-strong text-[12px] font-bold flex items-center gap-0.5 active:opacity-80">하루 기록${icon('chevron_right', 'text-[14px]')}</button>
+    </div>
+    ${body}
+    <div class="pt-2.5 mt-1 border-t border-line/80 flex items-center justify-between gap-2">
+      <span class="text-tiny text-muted">${meta || '눌러서 일기나 사진을 남길 수 있어요'}</span>
+      <button onclick="openPlanForm({date: '${ds}'})" class="h-8 px-3 rounded-full bg-soft text-primary-strong text-[12px] font-bold flex items-center gap-1 active:bg-primary-soft">${icon('add', 'text-[14px]')}약속 추가</button>
+    </div>
+  </section>`;
+}
+/** 이번 달 약속을 오늘 → 예정 → 완료(지난·취소 포함)로 나누고, 같은 날 2건 이상은 날짜별 접기 + 5일 초과분 '더 보기' */
+function monthPlanGroups(plans) {
+  const g = { today: [], up: [], done: [] };
+  plans.forEach(x => (x.date === S.today ? g.today : x.status === '예정' && x.date > S.today ? g.up : g.done).push(x));
+  const groupDays = list => {
+    const byDay = [];
+    list.forEach(x => {
+      const last = byDay[byDay.length - 1];
+      if (last && last.date === x.date) last.items.push(x);
+      else byDay.push({ date: x.date, items: [x] });
+    });
+    return byDay;
+  };
+  const renderDay = ({ date, items }) => {
+    if (items.length === 1) return monthPlanRow(items[0]);
+    const pp = ymd(date), first = items[0];
+    return `<details class="group">
+      <summary class="list-none cursor-pointer w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between gap-3 active:bg-soft transition">
+        <span class="flex items-center gap-3 min-w-0">
+          <span class="w-10 h-10 rounded-xl ${whoCls(first)} who-fill flex flex-col items-center justify-center shrink-0 leading-none"><span class="text-[10px] font-semibold opacity-75">${pp.m}월</span><span class="text-[14px] font-bold mt-0.5">${pp.d}</span></span>
+          <span class="flex flex-col min-w-0">
+            <span class="text-body font-semibold truncate text-ink">${esc(first.title)} <span class="text-primary font-bold">외 ${items.length - 1}건</span></span>
+            <span class="text-small text-muted truncate mt-0.5">${DOW[dow(date)]}요일 · 눌러서 ${items.length}개 보기</span>
+          </span>
+        </span>
+        <span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-soft text-muted text-[11.5px] font-bold">${items.length}건 ${icon('expand_more', 'day-chev text-[15px] transition-transform')}</span>
+      </summary>
+      <div class="pl-3 pr-1 pb-2 pt-0.5 flex flex-col gap-1 border-t border-line/50">${items.map(p => {
+        const sub = [esc(timeText(p)) || '종일', p.place ? esc(p.place) : '', p.who ? esc(p.who) : ''].filter(Boolean).join(' · ');
+        return `<button onclick="openDay('${p.date}')" class="w-full text-left px-2.5 py-2 rounded-xl bg-soft/70 flex items-center justify-between gap-2 active:bg-soft">
+          <span class="flex items-center gap-2 min-w-0"><span class="w-2 h-2 rounded-full shrink-0 ${whoCls(p)} who-dot"></span>
+            <span class="flex flex-col min-w-0"><span class="text-small font-semibold truncate ${p.status === '취소' ? 'line-through text-faint' : 'text-ink'}">${esc(p.title)}</span>
+              <span class="text-tiny text-muted truncate">${sub}</span></span></span>
+          ${statusChip(p.status)}</button>`;
+      }).join('')}</div>
+    </details>`;
+  };
+  return [['today', '오늘', 99], ['up', '예정', 5], ['done', '완료', 3]].filter(([k]) => g[k].length).map(([k, t, limit]) => {
+    const days = groupDays(g[k]);
+    const head = days.slice(0, limit).map(renderDay).join('');
+    const rest = days.slice(limit);
+    const restCount = rest.reduce((s, d) => s + d.items.length, 0);
+    const more = rest.length ? `<div class="hidden divide-y divide-line/60">${rest.map(renderDay).join('')}</div>
+      <button onclick="this.previousElementSibling.classList.remove('hidden');this.remove()" class="w-full py-2.5 text-center text-small font-bold text-primary active:bg-soft rounded-xl">나머지 ${rest.length}일 더 보기 (${restCount}건)</button>` : '';
+    return `<div class="mb-2">${foldSection('mp_' + k, t, `<span class="text-small text-muted">${g[k].length}개</span>`, `<div class="bg-white rounded-[22px] border border-line/80 shadow-card p-1.5 flex flex-col divide-y divide-line/60">${head}${more}</div>`)}</div>`;
+  }).join('');
+}
+/** 캘린더 아래 "N월 약속" 줄: 홈 약속 줄과 통일된 카드 문법 */
+function monthPlanRow(p) {
+  const pp = ymd(p.date);
+  const sub = [esc(timeText(p)) || '종일', p.place ? esc(p.place) : '', p.who ? esc(p.who) : ''].filter(Boolean).join(' · ');
+  return `<button onclick="openDay('${p.date}')" class="w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between gap-3 active:bg-soft transition">
+    <span class="flex items-center gap-3 min-w-0">
+      <span class="w-10 h-10 rounded-xl ${whoCls(p)} who-fill flex flex-col items-center justify-center shrink-0 leading-none"><span class="text-[10px] font-semibold opacity-75">${pp.m}월</span><span class="text-[14px] font-bold mt-0.5">${pp.d}</span></span>
+      <span class="flex flex-col min-w-0"><span class="text-body font-semibold truncate ${p.status === '취소' ? 'line-through text-faint' : 'text-ink'}">${esc(p.title)}</span>
+        <span class="text-small text-muted truncate mt-0.5">${DOW[dow(p.date)]}요일 · ${sub}</span></span></span>
+    ${statusChip(p.status)}</button>`;
+}
+
+/* ════════════════ 3. 하루 기록 ════════════════ */
+function loadDay() {
+  const date = S.dayDate;
+  return loadWithCache({
+    key: 'day_' + date, token: 'day',
+    fetch: () => run('api_getDay', date),
+    skeleton: () => {   // 기념일이 있는 날은 제목·기념일 이름을 바로 보여 주고 아래만 뼈대로
+      const evs = annivEvents(date, date);
+      $('view-day').innerHTML = `<div class="flex items-center justify-between gap-2 mb-5 bg-soft p-4 rounded-2xl shadow-card"><span class="text-h2 text-ink truncate">${fmtKDate(date)}</span>${evs.length ? `<span class="px-2 py-0.5 rounded-full bg-secondary-soft text-secondary text-tiny shrink-0 truncate max-w-[45%]">${esc(evs.map(e => e.name).join(' · '))}</span>` : ''}</div>` + skelRows(2);
+    },
+    error: e => { $('view-day').innerHTML = errorHtml(e, 'loadDay'); },
+    render: day => {
+      registerPlans(day.plans);
+      S.annivs = day.annivs || []; S.startDate = day.startDate || S.startDate;
+      day.diaries.forEach(d => { S.diaryMap[d.id] = d; });
+      $('view-day').innerHTML = renderDay(day);
+      loadThumbs(S.dayPhotoIds);
+    }
+  });
+}
+function renderDay(day) {
+  const together = togetherDays(day.date);
+  S.dayPhotoIds = [];
+  day.diaries.forEach(d => d.photos.forEach(ph => S.dayPhotoIds.push(ph.id)));
+  day.loosePhotos.forEach(ph => S.dayPhotoIds.push(ph.id));
+  const evs = annivEvents(day.date, day.date);
+  const records = day.plans.length + day.diaries.length;
+
+  // 맨 위 요약: 날짜 + 그날 기념일 + "알게 된 지 N일째 • 우리 기록 N건"
+  let html = `<div class="flex flex-col gap-1.5 mb-5 bg-white border border-line/80 p-4 rounded-[22px] shadow-card">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">${icon('calendar_today', 'text-primary text-[19px]')}<span class="text-h2 text-ink truncate">${fmtKDate(day.date)}</span></div>
+      ${evs.length ? `<button onclick="${(evs.find(e => e.id) || {}).id ? `editAnniv('${evs.find(e => e.id).id}')` : 'openAnnivManager()'}" class="min-h-[36px] -my-1.5 flex items-center shrink-0 max-w-[45%] active:opacity-70"><span class="px-2.5 py-0.5 rounded-full bg-[#FBF3E8] text-primary text-tiny truncate">${esc(evs.map(e => e.name).join(' · '))}</span></button>` : ''}
+    </div>
+    <div class="flex items-center gap-1.5 text-small text-muted pl-0.5 flex-wrap">
+      ${together ? `<span>알게 된 지 ${together}일째</span><span class="w-1 h-1 rounded-full bg-faint"></span>` : ''}
+      <span class="text-primary font-semibold">우리 기록 ${records}건</span></div></div>`;
+  if (!day.plans.length && !day.diaries.length && !day.loosePhotos.length) {
+    return html + emptyBox('auto_stories', '아직 이 날의 기록이 없어요', '아래 버튼으로 약속이나 일기를 남겨봐요');
+  }
+  if (day.plans.length) html += `<section class="mb-6">${countHead('약속', day.plans.length)}<div class="flex flex-col gap-3">${day.plans.map(dayPlanCard).join('')}</div></section>`;
+  if (day.diaries.length) html += `<section class="mb-6">${countHead('일기', day.diaries.length, '<span class="text-small text-faint">오늘의 공유 일기</span>')}<div class="flex flex-col gap-3">${day.diaries.map(d => diaryCard(d, day.plans)).join('')}</div></section>`;
+  if (day.loosePhotos.length) {
+    html += `<section>${countHead('사진', day.loosePhotos.length)}<div class="grid grid-cols-3 gap-1.5 items-start">
+      ${day.loosePhotos.map(ph => `<button onclick="openViewer('${ph.id}')" class="relative aspect-square rounded-xl overflow-hidden bg-soft">${thumbImg(ph.id)}</button>`).join('')}</div></section>`;
+  }
+  return html;
+}
+function dayPlanCard(p) {
+  const cancelled = p.status === '취소';
+  return `<div class="bg-white rounded-[22px] border border-line/80 p-4 shadow-card flex flex-col gap-3.5">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span class="px-2 py-0.5 rounded-md ${whoCls(p)} who-fill text-tiny font-bold">${esc(p.who || '우리')}</span>
+        <span class="px-2 py-0.5 rounded-md bg-soft text-muted text-tiny font-semibold">${esc(timeText(p)) || '종일'}</span>${statusChip(p.status)}</div>
+      <button onclick="openPlanFormById('${p.id}')" aria-label="약속 수정" class="w-9 h-9 -mr-1.5 -my-1.5 rounded-full text-faint flex items-center justify-center active:bg-soft">${icon('edit', 'text-[17px]')}</button>
+    </div>
+    <div class="flex flex-col gap-1">
+      <h3 class="text-h2 break-words ${cancelled ? 'line-through text-faint' : 'text-ink'}">${esc(p.title)}</h3>
+      ${p.place ? `<p class="text-small text-muted flex items-center gap-1.5">${icon('location_on', 'text-[15px] text-primary')}${esc(p.place)}</p>` : ''}
+      ${p.memo ? `<p class="text-small text-muted mt-1.5 p-3 rounded-xl bg-soft border border-line/60 whitespace-pre-line break-words">${esc(p.memo)}</p>` : ''}
+    </div>
+    ${mapLinks(p.place)}
+    ${notesGrid(p.notes)}
+    ${p.status === '예정' && p.date <= S.today
+      ? `<button onclick="openRecordVisit('${p.id}')" class="w-full h-11 rounded-xl bg-primary-soft text-primary text-small font-semibold flex items-center justify-center gap-1.5 active:opacity-80">${icon('edit_note', 'text-[17px]')}다녀왔어요 · 기록 남기기</button>` : ''}
+    ${p.status === '완료' ? noteButton(p) : ''}
+  </div>`;
+}
+function diaryCard(d, plans) {
+  const plan = d.planId ? plans.filter(p => p.id === d.planId)[0] : null;
+  const time = String(d.createdAt || '').slice(11, 16);
+  return `<article class="bg-white rounded-[22px] border border-line/80 p-4 shadow-card flex flex-col gap-3.5">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2 min-w-0">
+        ${face(d.author, 26)}
+        <span class="text-body font-semibold text-ink">${esc(d.author)}</span>
+        ${time ? `<span class="w-1 h-1 rounded-full bg-faint"></span><span class="text-small text-muted">${ampmTime(time)}</span>` : ''}</div>
+      <button onclick="openDiaryFormById('${d.id}')" aria-label="일기 수정" class="w-9 h-9 -mr-1.5 -my-1.5 rounded-full text-faint flex items-center justify-center active:bg-soft">${icon('more_horiz', 'text-[19px]')}</button>
+    </div>
+    ${plan ? `<p class="text-small text-primary flex items-center gap-1.5 -mt-1.5">${icon('event', 'text-[15px]')}${esc(plan.title)}</p>` : ''}
+    ${d.title || d.content ? `<div class="flex flex-col gap-1.5">
+      ${d.title ? `<h4 class="text-h2 text-ink break-words">${esc(d.title)}</h4>` : ''}
+      ${d.content ? `<p class="text-body text-muted leading-relaxed whitespace-pre-line break-words">${esc(d.content)}</p>` : ''}</div>` : ''}
+    ${d.photos.length ? `<div class="grid grid-cols-3 gap-1.5">${d.photos.map(ph =>
+      `<button onclick="openViewer('${ph.id}')" class="relative aspect-square rounded-xl overflow-hidden bg-soft">${thumbImg(ph.id)}</button>`).join('')}</div>` : ''}
+    <button onclick="openUpload('${d.date}', '${d.id}')" class="self-start h-9 px-3 rounded-full bg-soft border border-line/70 text-small font-semibold text-primary flex items-center gap-1.5 active:bg-primary-soft">${icon('add_photo_alternate', 'text-[16px]')}사진 추가</button>
+  </article>`;
+}
+
+/* ════════════════ 4. 약속 ════════════════ */
+function listShell() {
+  // 검색창·탭은 한 번만 그리고(타이핑 중 다시 그려지면 글자가 끊김), 결과 영역만 바꿈
+  return `<div class="sticky top-14 z-30 -mx-4 px-4 pt-2 pb-3 bg-surface/95 backdrop-blur">
+      <div class="relative">
+        ${icon('search', 'absolute left-3.5 top-1/2 -translate-y-1/2 text-[18px] text-faint pointer-events-none')}
+        <input id="searchInput" type="text" oninput="onSearchInput()" value="${esc(S.listQueryRaw)}" placeholder="약속, 장소, 하고 싶은 것 검색"
+          class="w-full h-11 pl-10 pr-10 rounded-xl bg-white shadow-card border border-line/80 text-[15px] text-ink placeholder:text-faint focus:border-primary focus:outline-none">
+        <button id="clearSearch" onclick="clearSearch()" aria-label="검색어 지우기" class="${S.listQueryRaw ? '' : 'hidden '}absolute right-0.5 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-faint">${icon('cancel', 'text-[18px]')}</button>
+      </div>
+      <div id="listTabs" class="mt-2.5 grid grid-cols-3 p-1 rounded-xl bg-soft-2/80"></div>
+    </div>
+    <div class="flex items-center justify-between gap-2 mb-2.5 min-h-[36px]">
+      <div class="flex items-center gap-1.5">
+        <button id="sortBtn" onclick="toggleSort()" class="h-8 px-3 rounded-full bg-white border border-line/80 shadow-card text-small font-medium text-muted flex items-center gap-1 active:bg-soft"><span id="sortLabel"></span><span id="sortIcon" class="inline-flex items-center"></span></button>
+        <button id="pastToggleBtn" onclick="togglePastAll()" class="hidden h-8 px-2.5 rounded-full border text-tiny font-semibold transition"></button>
+      </div>
+      <span class="text-small text-muted ml-auto">총 <b id="listCount" class="text-ink">0</b>개</span>
+    </div>
+    <div id="listResults" class="flex flex-col gap-2.5 min-h-[50vh]"></div>`;
+}
+function loadList() {
+  if (!(S.fresh && $('listResults'))) $('view-list').innerHTML = listShell();
+  return loadWithCache({
+    key: 'plans', token: 'list',
+    fetch: () => run('api_getPlans'),
+    skeleton: () => { $('listResults').innerHTML = skelRows(4); },
+    error: e => { $('listResults').innerHTML = errorHtml(e, 'loadList'); },
+    render: plans => {
+      S.plans = plans; registerPlans(plans);
+      renderListTabs(); renderListResults();
+      loadThumbs(plans.map(p => p.photoId));
+    }
+  });
+}
+/** 투두리스트처럼 3칸: 하고 싶은 것(날짜 없음) → 다가오는(예정) → 다녀온(지난 날짜·완료·취소) */
+function listSplit() {
+  const wish = [], up = [], past = [];
+  S.plans.forEach(p => {
+    if (p.status === '하고싶음') wish.push(p);
+    else if (p.status === '예정' && p.date >= S.today) up.push(p);
+    else past.push(p);
+  });
+  return { wish, upcoming: up, past };
+}
+function filterPast(arr) {
+  if (S.pastAll) return arr;
+  return (arr || []).filter(p => p.who === '우리' || p.status === '완료' || !!p.photoId || (p.notes && p.notes.length > 0));
+}
+function togglePastAll() { S.pastAll = !S.pastAll; renderListTabs(); renderListResults(); }
+function renderListTabs() {
+  const sp = listSplit();
+  const tab = (key, label, n) => {
+    const on = S.listTab === key;
+    return `<button onclick="setListTab('${key}')" class="h-9 rounded-lg text-small transition ${on ? 'bg-white text-primary font-bold shadow-card' : 'text-muted font-medium'}">${label} <span class="${on ? 'text-primary/80' : 'text-faint'}">${n}</span></button>`;
+  };
+  $('listTabs').innerHTML = tab('wish', '하고 싶은 것', sp.wish.length) + tab('upcoming', '다가오는', sp.upcoming.length) + tab('past', '다녀온', filterPast(sp.past).length);
+  $('fabLabel').textContent = S.view === 'list' ? (S.listTab === 'wish' ? '하고 싶은 것' : '새 약속') : '';
+}
+function setListTab(tab) { S.listTab = tab; S.listSortAsc = null; renderListTabs(); renderListResults(); }
+/** 홈 등 다른 화면에서 약속 탭의 특정 칸으로 바로 가기 */
+function openListTab(tab) { S.listTab = tab; S.listSortAsc = null; go('list'); }
+// 기본 정렬: 다가오는 건 가까운 날부터, 다녀온 건 최근 것부터 (하고 싶은 것은 최근에 적은 순, 정렬 버튼 없음)
+function sortAsc() { return S.listSortAsc === null ? S.listTab === 'upcoming' : S.listSortAsc; }
+function toggleSort() { S.listSortAsc = !sortAsc(); renderListResults(); }
+let searchTimer = null;
+function onSearchInput() {
+  const v = $('searchInput').value;
+  $('clearSearch').classList.toggle('hidden', !v);
+  clearTimeout(searchTimer);                       // 디바운스 150ms (CLAUDE.md 체크리스트)
+  searchTimer = setTimeout(() => { S.listQueryRaw = v; S.listQuery = v.trim().toLowerCase(); renderListResults(); }, 150);
+}
+function clearSearch() { $('searchInput').value = ''; S.listQueryRaw = ''; S.listQuery = ''; $('clearSearch').classList.add('hidden'); renderListResults(); }
+function renderListResults() {
+  if (!$('listResults')) return;
+  const tab = S.listTab;
+  let arr = (listSplit()[tab] || []).slice();
+  const q = S.listQuery;
+  if (tab === 'past' && !q) arr = filterPast(arr);
+  if (q) arr = arr.filter(p => [p.title, p.place, p.memo].concat((p.notes || []).map(n => n.text)).join(' ').toLowerCase().indexOf(q) >= 0);
+  const asc = sortAsc();
+  if (tab === 'wish') arr.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  else arr.sort((a, b) => {
+    const ka = a.date + ' ' + (a.time || ''), kb = b.date + ' ' + (b.time || '');   // 시간 없는 약속이 그날 맨 위
+    return (ka < kb ? -1 : ka > kb ? 1 : 0) * (asc ? 1 : -1);
+  });
+  $('listCount').textContent = arr.length;
+  $('sortBtn').classList.toggle('hidden', tab === 'wish');
+  const pt = $('pastToggleBtn');
+  if (pt) {
+    pt.classList.toggle('hidden', tab !== 'past' || !!q);
+    pt.className = (tab !== 'past' || !!q ? 'hidden ' : '') + 'h-8 px-2.5 rounded-full border text-tiny font-semibold transition ' +
+      (S.pastAll ? 'bg-primary-soft border-primary/30 text-primary-strong' : 'bg-white border-line/80 text-muted shadow-card');
+    pt.textContent = S.pastAll ? '일상 포함 중' : '추억만 보기';
+  }
+  $('sortLabel').textContent = asc ? '빠른 날짜순' : '최근 날짜순';
+  $('sortIcon').innerHTML = icon(asc ? 'arrow_upward' : 'arrow_downward', 'text-[14px]');
+  const empty = {
+    wish: ['bookmark', '하고 싶은 것을 적어두세요', '날짜는 정해지면 넣으면 돼요', `<button onclick="openPlanForm({status: '하고싶음'})" class="${BTN_SOFT} mt-4">하고 싶은 것 추가</button>`],
+    upcoming: ['event_busy', '다가오는 약속이 없어요', '', `<button onclick="openPlanForm({date: S.today})" class="${BTN_SOFT} mt-4">새 약속 추가</button>`],
+    past: ['event_busy', '다녀온 약속이 없어요', '', '']
+  }[tab];
+  const card = { wish: wishCard, upcoming: upcomingCard, past: pastCard }[tab];
+  const askIds = tab === 'past' ? pastAskIds(arr) : null;
+  const wrapBox = rows => `<div class="bg-white rounded-[22px] border border-line/80 shadow-card divide-y divide-line/60 overflow-hidden">${rows}</div>`;
+  let html = '';
+  if (!arr.length) {
+    html = q ? emptyBox('search_off', '찾는 게 없어요', '다른 단어로 찾아보세요') : emptyBox(...empty);
+  } else if (tab === 'wish' || q) {
+    html = arr.map(p => card(p, askIds ? askIds.has(p.id) : false)).join('');
+  } else if (tab === 'upcoming' && asc) {
+    const d7 = numToStr(dayNum(S.today) + 6), d14 = numToStr(dayNum(S.today) + 13);
+    const secs = [
+      ['이번 주', arr.filter(p => p.date <= d7), true],
+      ['다음 주', arr.filter(p => p.date > d7 && p.date <= d14), true],
+      ['그 이후', arr.filter(p => p.date > d14), false]
+    ].filter(([, list]) => list.length);
+    html = secs.map(([label, list, open]) => `<details class="sec-fold group mb-2" ${open ? 'open' : ''}>
+      <summary class="list-none cursor-pointer flex items-center justify-between py-1.5 px-1 text-small font-bold text-ink">
+        <span class="flex items-center gap-1.5">${label} <span class="text-muted font-semibold">${list.length}</span></span>
+        ${icon('expand_more', 'day-chev text-[16px] text-faint transition-transform')}
+      </summary>
+      ${wrapBox(list.map(p => upcomingCard(p)).join(''))}
+    </details>`).join('');
+  } else if (tab === 'past' && !asc) {
+    const byMonth = [];
+    arr.forEach(p => {
+      const ym = String(p.date || '').slice(0, 7) || '기타';
+      const last = byMonth[byMonth.length - 1];
+      if (last && last.ym === ym) last.items.push(p);
+      else byMonth.push({ ym, items: [p] });
+    });
+    html = byMonth.map(({ ym, items }, idx) => {
+      const lbl = /^\d{4}-\d{2}$/.test(ym) ? `${Number(ym.slice(0, 4))}년 ${Number(ym.slice(5))}월` : ym;
+      return `<details class="sec-fold group mb-2" ${idx === 0 ? 'open' : ''}>
+        <summary class="list-none cursor-pointer flex items-center justify-between py-1.5 px-1 text-small font-bold text-ink">
+          <span class="flex items-center gap-1.5">${lbl} <span class="text-muted font-semibold">${items.length}</span></span>
+          ${icon('expand_more', 'day-chev text-[16px] text-faint transition-transform')}
+        </summary>
+        ${wrapBox(items.map(p => pastCard(p, askIds.has(p.id))).join(''))}
+      </details>`;
+    }).join('');
+  } else {
+    html = wrapBox(arr.map(p => card(p, askIds ? askIds.has(p.id) : false)).join(''));
+  }
+  $('listResults').innerHTML = html;
+  fillThumbs();
+}
+/** 하고 싶은 것 카드 — 날짜 없음, "날짜 정하기"로 바로 약속 만들기 */
+function wishCard(p) {
+  return `<div class="bg-white rounded-[22px] border border-line/80 shadow-card p-4 flex flex-col gap-3">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-7 h-7 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0">${icon('bookmark', 'text-[15px]')}</span>
+        <span class="px-2 py-0.5 rounded-full bg-soft text-muted text-tiny">위시리스트</span>
+        <span class="text-tiny text-faint truncate">${esc(p.author)} · ${esc(String(p.createdAt || '').slice(5, 10).replace('-', '.'))}</span></div>
+      <button onclick="openPlanFormById('${p.id}')" aria-label="수정" class="w-9 h-9 -mr-1.5 -my-1.5 rounded-full text-faint flex items-center justify-center active:bg-soft">${icon('more_horiz', 'text-[19px]')}</button>
+    </div>
+    <div><h3 class="text-h2 text-ink break-words">${esc(p.title)}</h3>
+      ${p.place ? `<p class="text-small text-muted flex items-center gap-1 mt-1">${icon('location_on', 'text-[15px] text-primary')}${esc(p.place)}</p>` : ''}</div>
+    ${p.memo ? `<div class="flex items-start gap-2 p-3 rounded-xl bg-soft border border-line/60">${icon('chat_bubble', 'text-[15px] text-faint mt-0.5')}<p class="text-small text-muted break-words">${esc(p.memo)}</p></div>` : ''}
+    ${mapLinks(p.place)}
+    <div class="grid grid-cols-2 gap-2">
+      <button onclick="openPlanFormById('${p.id}', true)" class="h-11 rounded-xl bg-primary-soft text-primary-strong text-small font-semibold flex items-center justify-center gap-1.5 active:opacity-80">${icon('calendar_today', 'text-[15px]')}날짜 정하기</button>
+      <button onclick="openRecordVisit('${p.id}')" class="h-11 rounded-xl bg-primary text-white text-small font-semibold flex items-center justify-center gap-1.5 active:bg-primary-strong">${icon('check', 'text-[16px]')}다녀왔어요</button>
+    </div>
+  </div>`;
+}
+/** 다가오는 약속 줄 — 콤팩트 1줄(날짜 배지 + 제목 + 시간·장소·누구 + D-day) */
+function upcomingCard(p) {
+  const pp = ymd(p.date);
+  const meta = [DOW[dow(p.date)], p.time ? esc(timeText(p, ampmTime)) : '종일', p.place ? esc(p.place) : '', esc(p.who || '우리')].filter(Boolean).join(' · ');
+  return `<div role="button" tabindex="0" onclick="openDay('${p.date}')" class="px-3.5 py-2.5 flex items-center gap-3 cursor-pointer active:bg-soft transition">
+    <span class="w-10 h-10 rounded-xl ${whoCls(p)} who-fill flex flex-col items-center justify-center shrink-0 leading-none">
+      <span class="text-[9.5px] font-semibold opacity-75">${pp.m}월</span><span class="text-[14px] font-bold mt-0.5">${pp.d}</span></span>
+    <div class="flex-1 min-w-0">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-body font-semibold text-ink truncate">${esc(p.title)}</h3>
+        ${dChip(p.date, diffDays(S.today, p.date) <= 2)}
+      </div>
+      <p class="text-[12px] text-muted truncate mt-0.5">${meta}</p>
+    </div>
+  </div>`;
+}
+/** '우리' 예정 중 가장 최근 2개만 "다녀왔어요?" 표시 (단어 필터 없이 누구='우리' 기준) */
+function pastAskIds(arr) {
+  const picks = (arr || [])
+    .filter(p => p.who === '우리' && p.status === '예정' && p.date <= S.today)
+    .slice()
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+    .slice(0, 2);
+  return new Set(picks.map(p => p.id));
+}
+/** 다녀온 약속 줄 — 사진·소감 없는 일반 일정은 큰 빈 상자 없이 콤팩트 1줄, 기록 있는 것만 썸네일 */
+function pastCard(p, ask) {
+  const pp = ymd(p.date), needRecord = ask === true;
+  const yearTxt = pp.y !== ymd(S.today).y ? String(pp.y).slice(2) + '.' : '';
+  const mineNote = (p.notes || []).some(n => isMine(n.author));
+  const hasNotes = (p.notes || []).length > 0;
+  const notes = hasNotes ? `<div class="mt-1 flex flex-col gap-0.5">${p.notes.map(n =>
+    `<p class="text-[12px] text-ink flex items-center gap-1.5 min-w-0">${face(n.author, 16)}<b class="font-semibold shrink-0 ${isMine(n.author) ? 'text-primary' : 'text-secondary'}">${esc(n.author)}</b><span class="truncate">${esc(n.text)}</span></p>`).join('')}</div>` : '';
+  const hasRich = p.photoId || hasNotes || needRecord;
+  return `<div>
+    <div role="button" tabindex="0" onclick="openDay('${p.date}')" class="px-3.5 py-2.5 flex items-center gap-3 cursor-pointer active:bg-soft transition">
+      ${p.photoId ? `<div class="relative w-12 h-12 shrink-0 rounded-xl overflow-hidden bg-soft">${thumbImg(p.photoId)}</div>`
+        : `<span class="w-2.5 h-2.5 rounded-full shrink-0 ${whoCls(p)} who-dot"></span>`}
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between gap-2"><h3 class="text-body font-semibold truncate ${p.status === '취소' ? 'line-through text-faint' : 'text-ink'}">${esc(p.title)}</h3>
+          <span class="text-[11.5px] text-muted shrink-0">${yearTxt}${pad(pp.m)}.${pad(pp.d)}</span></div>
+        ${hasRich || p.place || p.status === '취소' ? `<div class="flex items-center gap-1.5 mt-0.5 text-[11.5px] text-muted truncate"><span>${esc(p.who || '우리')}${p.place ? ' · ' + esc(p.place) : ''}</span>${p.status === '취소' ? statusChip(p.status) : ''}</div>` : ''}
+        ${notes}
+        ${p.status === '완료' && !mineNote ? `<span role="button" onclick="event.stopPropagation(); openNoteForm('${p.id}')" class="mt-1.5 inline-flex h-7 px-2.5 rounded-full bg-primary-soft text-primary text-[11.5px] font-semibold items-center gap-1">${icon('edit', 'text-[12px]')}내 한 줄 남기기</span>` : ''}
+      </div>
+    </div>
+    ${needRecord ? `<div class="flex items-center gap-3 px-4 py-2 bg-tint border-t border-mint/70">
+      <span class="text-primary shrink-0">${icon('auto_stories', 'text-[17px]')}</span>
+      <div class="flex-1 min-w-0"><p class="text-small font-semibold text-ink">다녀왔어요?</p><p class="text-[11px] text-muted">사진과 한 줄을 남겨보세요</p></div>
+      <button onclick="openRecordVisit('${p.id}')" class="shrink-0 h-8 px-3 rounded-full bg-primary text-white text-tiny font-bold active:bg-primary-strong">기록하기</button></div>` : ''}
+  </div>`;
+}
+
+/* ════════════════ 아래에서 올라오는 입력창(시트) 공통 ════════════════ */
+/** 시트 열기 — 이미 열려 있으면 내용만 바꿈 (예: "무엇을 할까요?" → "약속 추가"). sub = 제목 아래 설명 */
+function openSheet(title, html, sub) {
+  const wasOpen = !$('sheet').classList.contains('hidden');
+  S.previewUrls.forEach(u => URL.revokeObjectURL(u));
+  S.previewUrls = [];
+  $('sheetTitle').textContent = title;
+  $('sheetSub').textContent = sub || '';
+  $('sheetSub').classList.toggle('hidden', !sub);
+  $('sheetBody').innerHTML = html;
+  $('sheet').classList.remove('hidden');
+  lockScroll(true);
+  if (!wasOpen) pushLayer('sheet');
+}
+function closeSheet() {
+  if (S.busy) return;                              // 저장 중엔 못 닫게 (중간에 닫혀서 두 번 저장되는 것 방지)
+  if ($('sheet').classList.contains('hidden')) return;
+  hideSheet();
+  popLayerByUi('sheet');
+}
+function hideSheet() {
+  $('sheet').classList.add('hidden');
+  $('sheetBody').innerHTML = '';
+  lockScroll(false);
+  S.previewUrls.forEach(u => URL.revokeObjectURL(u));
+  S.previewUrls = []; S.pendingFiles = [];
+}
+function field(label, inner) {
+  return `<label class="block mb-4"><span class="block text-small font-semibold text-muted mb-1.5">${label}</span>${inner}</label>`;
+}
+function showErr(msg) { const e = $('f_err'); if (e) { e.textContent = msg; e.classList.remove('hidden'); } else toast(msg, true); }
+/** 저장 버튼: 누르면 스피너 + 비활성화, 끝나면 원래대로 */
+async function withBusy(btnId, label, fn) {
+  const b = $(btnId), orig = b.innerHTML;
+  S.busy = true; b.disabled = true; b.innerHTML = `<span class="spinner-sm"></span>${label}`;
+  try { return await fn(b); }
+  finally { S.busy = false; if (document.body.contains(b)) { b.disabled = false; b.innerHTML = orig; } }
+}
+/** 삭제는 두 번 눌러야 실행 (실수 방지). 버튼 안이 아이콘이어도 원래 모양으로 되돌림 */
+function confirmTwice(btn, armedHtml) {
+  if (btn.getAttribute('data-armed')) return true;
+  btn.setAttribute('data-armed', '1');
+  btn._orig = btn.innerHTML;
+  btn.innerHTML = armedHtml || '한 번 더 누르면 삭제돼요';
+  setTimeout(() => { if (document.body.contains(btn) && btn.getAttribute('data-armed')) restoreBtn(btn); }, 3000);
+  return false;
+}
+function restoreBtn(btn) { btn.removeAttribute('data-armed'); btn.disabled = false; if (btn._orig != null) btn.innerHTML = btn._orig; }
+async function runDelete(btn, fn, msg) {
+  if (!confirmTwice(btn)) return;
+  try {
+    S.busy = true; btn.disabled = true; btn.innerHTML = '<span class="spinner-sm"></span>';
+    await fn();
+    S.busy = false; closeSheet(); toast(msg); refreshCurrent();
+  } catch (e) { S.busy = false; restoreBtn(btn); showErr(e.message); }
+}
+
+/* ── 약속 입력 ── */
+/** setDate = "하고 싶은 것"의 날짜 정하기 버튼 → 오늘 날짜를 미리 채워서 열기 */
+function openPlanFormById(id, setDate) {
+  const p = Object.assign({}, S.planMap[id]);
+  if (setDate) { p.date = S.today; p._setDate = true; }
+  openPlanForm(p);
+}
+function openPlanForm(p) {
+  p = p || {};
+  const edit = !!p.id;
+  const isWish = p.status === '하고싶음' && !p._setDate;   // 날짜 없이 적어두는 "하고 싶은 것"
+  S.formIsWish = isWish;
+  const statusSeg = ['예정', '완료', '취소'].map(s =>
+    `<label class="flex-1"><input type="radio" name="f_status" value="${s}" class="peer sr-only" ${s === (p.status || '예정') ? 'checked' : ''}>
+     <span class="h-10 rounded-lg flex items-center justify-center text-small font-medium text-muted peer-checked:bg-white peer-checked:text-primary peer-checked:font-bold peer-checked:shadow-card">${STATUS_LABEL[s]}</span></label>`).join('');
+  const whoSeg = Object.keys(WHO_CLS).map(w =>
+    `<label class="flex-1 who-pick ${WHO_CLS[w]}"><input type="radio" name="f_who" value="${w}" class="sr-only" ${w === (p.who || '우리') ? 'checked' : ''}>
+     <span class="h-10 rounded-lg flex items-center justify-center text-small font-medium text-muted">${w}</span></label>`).join('');
+  const repSeg = [['none', '안 함'], ['daily', '매일(기간)'], ['weekly', '매주']].map(([v, t]) =>
+    `<label class="flex-1"><input type="radio" name="f_rep" value="${v}" onchange="onRepChange()" class="peer sr-only" ${v === 'none' ? 'checked' : ''}>
+     <span class="h-10 rounded-lg flex items-center justify-center text-small font-medium text-muted peer-checked:bg-white peer-checked:text-primary peer-checked:font-bold peer-checked:shadow-card">${t}</span></label>`).join('');
+  const wdChips = '일월화수목금토'.split('').map((t, i) =>
+    `<label><input type="checkbox" name="f_wd" value="${i}" class="peer sr-only"><span class="h-10 rounded-lg flex items-center justify-center text-small font-medium bg-primary-soft text-muted peer-checked:bg-primary peer-checked:text-white">${t}</span></label>`).join('');
+  const repHtml = edit || isWish || p._setDate ? '' : `<div class="mb-4"><span class="block text-small font-semibold text-muted mb-1.5">반복</span>
+    <div class="flex p-1 rounded-xl bg-primary-soft">${repSeg}</div>
+    <div id="f_repBox" class="hidden mt-3"><div id="f_wdBox" class="hidden grid grid-cols-7 gap-1 mb-3">${wdChips}</div>
+    ${field('끝나는 날 *', `<input id="f_end" type="date" class="${INPUT}">`)}</div></div>`;
+  const title = p._setDate ? '날짜 정하기' : isWish ? (edit ? '하고 싶은 것 수정' : '하고 싶은 것 추가') : (edit ? '약속 수정' : '약속 추가');
+  openSheet(title, `
+    ${field('무엇을 하나요? *', `<input id="f_title" maxlength="100" class="${INPUT}" placeholder="예: 익선동 카페 투어" value="${esc(p.title || '')}">`)}
+    ${field('누구 일정인가요?', `<div class="flex gap-1 p-1 rounded-xl bg-primary-soft">${whoSeg}</div>`)}
+    ${field(isWish ? '날짜 (정해지면)' : '날짜 *', `<input id="f_date" type="date" class="${INPUT}" value="${esc(isWish ? (p.date || '') : (p.date || S.today))}">`)}
+    ${field('시간 (끝나는 시간은 안 적어도 돼요)', `<div class="flex items-center gap-2"><input id="f_time" type="time" aria-label="시작 시간" class="${INPUT}" value="${esc(p.time || '')}"><span class="text-muted">~</span><input id="f_time2" type="time" aria-label="끝나는 시간" class="${INPUT}" value="${esc(p.endTime || '')}"></div>`)}
+    ${repHtml}
+    ${field('장소', `<input id="f_place" maxlength="200" class="${INPUT}" placeholder="예: 익선동 골목" value="${esc(p.place || '')}">`)}
+    ${field('메모', `<textarea id="f_memo" rows="3" maxlength="2000" class="${INPUT} h-auto py-3" placeholder="예약 정보, 챙길 것 등">${esc(p.memo || '')}</textarea>`)}
+    ${edit && !isWish && !p._setDate ? field('상태', `<div class="flex p-1 rounded-xl bg-primary-soft">${statusSeg}</div>`) : ''}
+    ${isWish ? `<p class="text-small text-muted -mt-1 mb-4">날짜를 넣으면 '다가오는' 약속으로 옮겨져요.</p>` : ''}
+    ${ERR_P}
+    <button id="f_save" onclick="savePlan('${p.id || ''}')" class="${BTN_PRIMARY}">저장</button>
+    ${edit ? `<button onclick="runDelete(this, () => run('api_deletePlan', '${p.id}'), '약속을 지웠어요 (연결된 일기는 남아있어요)')" class="${BTN_DANGER}">${isWish ? '하고 싶은 것 삭제' : p.groupId ? '이 날만 삭제' : '약속 삭제'}</button>` : ''}
+    ${edit && p.groupId ? `<button onclick="runDelete(this, () => run('api_deletePlan', '${p.id}', 'group'), '반복 약속을 모두 지웠어요 (다녀온 날은 남겨요)')" class="${BTN_DANGER}">이 묶음 전부 삭제</button>` : ''}`);
+}
+function onRepChange() {
+  const v = (document.querySelector('input[name="f_rep"]:checked') || {}).value;
+  $('f_repBox').classList.toggle('hidden', v === 'none');
+  $('f_wdBox').classList.toggle('hidden', v !== 'weekly');
+  const d = val('f_date');
+  if (v === 'weekly' && d && !document.querySelector('input[name="f_wd"]:checked')) document.querySelector('input[name="f_wd"][value="' + dow(d) + '"]').checked = true;
+}
+async function savePlan(id) {
+  const form = { id, date: val('f_date'), time: val('f_time'), endTime: val('f_time2'), title: val('f_title').trim(), place: val('f_place'), memo: val('f_memo') };
+  form.who = (document.querySelector('input[name="f_who"]:checked') || {}).value || '우리';
+  const st = document.querySelector('input[name="f_status"]:checked');
+  if (st) form.status = st.value;
+  else form.status = form.date ? '예정' : '하고싶음';   // 서버도 같은 규칙: 날짜 없으면 하고 싶은 것, 있으면 예정
+  if (!form.title) return showErr('무엇을 하는지 적어주세요.');
+  if (form.endTime && !form.time) return showErr('시작 시간도 같이 적어주세요.');
+  if (form.endTime && form.endTime <= form.time) return showErr('끝나는 시간은 시작 시간보다 뒤여야 해요.');
+  if (!form.date && !S.formIsWish) return showErr('날짜를 골라주세요.');
+  const rep = (document.querySelector('input[name="f_rep"]:checked') || {}).value;
+  if (rep && rep !== 'none') {
+    form.repeat = rep; form.endDate = val('f_end');
+    form.weekdays = [...document.querySelectorAll('input[name="f_wd"]:checked')].map(c => +c.value);
+    if (!form.endDate) return showErr('끝나는 날을 골라주세요.');
+  }
+  try {
+    const r = await withBusy('f_save', '저장 중…', () => run('api_savePlan', form));
+    closeSheet(); refreshCurrent();
+    toast(r && r.count !== undefined ? (r.count ? r.count + '개 저장했어요' : '이미 있는 약속이라 건너뛰었어요') + (r.count && r.skipped ? ` (이미 있는 ${r.skipped}개는 건너뜀)` : '') : '저장했어요');
+  } catch (e) { showErr(e.message); }
+}
+/* ── 말로 약속 넣기 챗봇(12-01): 떠 있는 버튼 → 대화창. AI가 알아들은 약속을 카드로 보여 주고 [넣기]를 눌러야 저장 ── */
+function openChat() {
+  openSheet('AI에게 말로 넣기', `<div id="chatLog" class="flex flex-col gap-2 h-[45vh] overflow-y-auto pb-2"></div>
+    <div class="flex gap-2 pt-3"><input id="f_ai" maxlength="300" class="${INPUT}" placeholder="예: 14일 오후 3시 지니 과외 강남" onkeydown="if (event.key === 'Enter' && !event.isComposing) chatSend()">
+    <button id="f_aiBtn" type="button" onclick="chatSend()" aria-label="보내기" class="w-[50px] h-[50px] shrink-0 rounded-xl bg-primary text-white flex items-center justify-center active:bg-primary-strong disabled:opacity-60">${icon('arrow_upward')}</button></div>`);
+  S.chatPlans = [];
+  chatSay('bot', '언제 무슨 약속을 넣을까요?<br><span class="text-small text-muted">예: 14일 오후 3시 지니 과외 강남</span>');
+}
+function chatSay(who, html) {
+  const log = $('chatLog'); if (!log) return;
+  log.insertAdjacentHTML('beforeend', who === 'me'
+    ? `<div class="self-end max-w-[80%] px-3.5 py-2.5 rounded-2xl rounded-br-md bg-primary text-white text-body">${html}</div>`
+    : `<div class="self-start max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-soft text-ink text-body">${html}</div>`);
+  log.scrollTop = log.scrollHeight;
+}
+async function chatSend() {
+  const text = val('f_ai').trim();
+  if (!text || S.busy) return;
+  $('f_ai').value = '';
+  chatSay('me', esc(text));
+  try {
+    const f = await withBusy('f_aiBtn', '', () => run('api_aiFillPlan', text));
+    if (!f.date) return chatSay('bot', esc(f.reply || '날짜를 못 알아들었어요. 언제인지 같이 적어 주세요.'));   // 인사·잡담엔 AI 답
+    const i = S.chatPlans.push(f) - 1, p = ymd(f.date);
+    const when = `${p.m}월 ${p.d}일 (${'일월화수목금토'[dow(f.date)]})` + (f.time ? ' ' + ampmTime(f.time) + (f.endTime ? ' ~ ' + ampmTime(f.endTime) : '') : '');
+    chatSay('bot', `이렇게 넣을까요?
+      <div class="mt-2 p-3 rounded-xl bg-white"><p class="font-semibold">${esc(f.title || '(할 일을 못 알아들었어요)')}</p>
+      <p class="text-small text-muted mt-0.5">${esc(when)} · ${esc(f.who)}${f.place ? ' · ' + esc(f.place) : ''}</p>${f.memo ? `<p class="text-small text-muted mt-0.5">${esc(f.memo)}</p>` : ''}</div>
+      <div class="flex gap-2 mt-2"><button id="chatOk${i}" onclick="chatSave(${i})" class="h-10 flex-1 rounded-xl bg-primary text-white text-small font-semibold disabled:opacity-60">넣기</button>
+      <button onclick="chatEdit(${i})" class="h-10 flex-1 rounded-xl bg-white text-primary text-small font-semibold">고쳐서 넣기</button></div>`);
+  } catch (e) { chatSay('bot', chatErr(e)); }
+}
+const chatErr = e => esc(String(e && e.message || e).replace(/^(Error|Exception):s*/, ''));   // 구글이 붙이는 "Error:" 빼기
+const chatForm = f => ({ title: f.title, date: f.date, time: f.time, endTime: f.endTime, place: f.place, memo: f.memo, who: f.who });
+async function chatSave(i) {
+  const f = S.chatPlans[i];
+  if (!f.title) return chatEdit(i);                // 할 일을 못 알아들었으면 칸에서 직접 적게
+  try {
+    await withBusy('chatOk' + i, '', () => run('api_savePlan', Object.assign({ id: '', status: '예정' }, chatForm(f))));
+    $('chatOk' + i).parentNode.remove();            // 버튼 줄 치움(두 번 저장 방지)
+    chatSay('bot', '넣었어요! 폰 달력에도 1분 안에 들어가요. 또 있으면 말해 주세요.');
+    refreshCurrent();
+  } catch (e) { chatSay('bot', chatErr(e)); }
+}
+function chatEdit(i) { openPlanForm(chatForm(S.chatPlans[i])); }
+
+/* ── 사진 고르기(일기·사진올리기·다녀온 기록 공통): 앨범 / 카메라 ── */
+function photoPickerHtml() {
+  return `<div class="mb-5"><p class="text-body font-semibold text-ink mb-2">사진 <span id="f_photoCount" class="text-small font-normal text-muted">(0/${MAX_PHOTOS})</span></p>
+    <div id="f_previews" class="grid grid-cols-3 gap-2 items-start"></div>
+    <div class="grid grid-cols-2 gap-2 mt-2">
+      <button type="button" onclick="pickFrom('album')" class="h-12 rounded-xl bg-primary-soft text-ink text-body font-semibold flex items-center justify-center gap-1.5 active:opacity-80">${icon('photo_library', 'text-[20px] text-muted')}앨범에서 고르기</button>
+      <button type="button" onclick="pickFrom('camera')" class="h-12 rounded-xl bg-primary-soft text-ink text-body font-semibold flex items-center justify-center gap-1.5 active:opacity-80">${icon('photo_camera', 'text-[20px] text-muted')}사진 찍기</button>
+    </div></div>`;
+}
+function pickFrom(kind) { const inp = $(kind === 'camera' ? 'cameraPicker' : 'albumPicker'); inp.value = ''; inp.click(); }
+['albumPicker', 'cameraPicker'].forEach(id => $(id).addEventListener('change', e => {
+  S.pendingFiles = S.pendingFiles.concat(Array.from(e.target.files || [])).slice(0, MAX_PHOTOS);
+  renderPreviews();
+}));
+function renderPreviews() {
+  const box = $('f_previews'); if (!box) return;
+  S.previewUrls.forEach(u => URL.revokeObjectURL(u));
+  S.previewUrls = S.pendingFiles.map(f => URL.createObjectURL(f));
+  $('f_photoCount').textContent = `(${S.pendingFiles.length}/${MAX_PHOTOS})`;
+  box.innerHTML = S.previewUrls.map((u, i) => `<div class="relative aspect-square rounded-2xl overflow-hidden bg-soft">
+    <img src="${u}" class="absolute inset-0 w-full h-full object-cover">
+    <button onclick="removePending(${i})" aria-label="빼기" class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center">${icon('close', 'text-[16px]')}</button></div>`).join('');
+}
+function removePending(i) { S.pendingFiles.splice(i, 1); renderPreviews(); }
+
+/* 💡 사진을 폰에서 미리 줄여서 올림: 원본용 긴 변 1600px + 썸네일 400px */
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('이 사진은 열 수 없어요 (HEIC 형식이면 JPG로 바꿔서 올려주세요)')); };
+    img.src = url;
+  });
+}
+function toJpeg(img, maxSide, quality) {
+  const s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * s)), h = Math.max(1, Math.round(img.naturalHeight * s));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);   // 투명 PNG가 까맣게 되는 것 방지
+  ctx.drawImage(img, 0, 0, w, h);
+  return c.toDataURL('image/jpeg', quality);
+}
+async function uploadFiles(files, date, diaryId, onProgress) {
+  let fails = 0, lastErr = '';
+  for (let i = 0; i < files.length; i++) {
+    if (onProgress) onProgress(i + 1, files.length);
+    try {
+      const img = await loadImage(files[i]);
+      const thumb = toJpeg(img, 400, 0.75);
+      const ph = await run('api_uploadPhoto', { date, diaryId: diaryId || '', caption: '', full: toJpeg(img, 1600, 0.85), thumb });
+      S.thumbs[ph.id] = thumb; LS.set('th_' + ph.id, thumb);     // 방금 만든 썸네일은 다시 받을 필요 없음
+    } catch (e) { fails++; lastErr = e.message; }
+  }
+  return { fails, lastErr };
+}
+
+/* ── 일기 입력 ── */
+function openDiaryFormById(id) { openDiaryForm(S.diaryMap[id]); }
+function openDiaryForm(d) {
+  d = d || {};
+  const edit = !!d.id;
+  S.formDiaryId = d.id || null; S.formPlanId = d.planId || ''; S.pendingFiles = [];
+  openSheet(edit ? '일기 수정' : '일기 쓰기', `
+    <div class="grid grid-cols-2 gap-3">
+      ${field('날짜 *', `<input id="f_date" type="date" class="${INPUT}" value="${esc(d.date || S.today)}" onchange="loadPlanOptions()">`)}
+      ${field('어떤 약속?', `<select id="f_plan" class="${INPUT}"><option value="">불러오는 중…</option></select>`)}
+    </div>
+    ${field('제목', `<input id="f_title" maxlength="100" class="${INPUT}" placeholder="한 줄로 남겨요" value="${esc(d.title || '')}">`)}
+    ${field('내용', `<textarea id="f_content" rows="6" class="${INPUT} h-auto py-3 leading-relaxed" placeholder="오늘 어땠어?">${esc(d.content || '')}</textarea>`)}
+    ${photoPickerHtml()}
+    ${ERR_P}
+    <button id="f_save" onclick="saveDiary('${d.id || ''}')" class="${BTN_PRIMARY}">저장</button>
+    ${edit ? `<button onclick="runDelete(this, () => run('api_deleteDiary', '${d.id}'), '일기를 지웠어요 (사진은 그날에 남아있어요)')" class="${BTN_DANGER}">일기 삭제</button>` : ''}`);
+  loadPlanOptions();
+}
+/** 고른 날짜의 약속 목록을 "어떤 약속?" 선택지로 (이미 다른 일기가 붙은 약속·취소된 약속은 제외) */
+async function loadPlanOptions() {
+  const sel = $('f_plan'), date = val('f_date');
+  if (!sel || !date) return;
+  const t = newToken('opt');
+  sel.disabled = true; sel.innerHTML = '<option value="">불러오는 중…</option>';
+  try {
+    const day = await run('api_getDay', date);
+    if (stale('opt', t) || !$('f_plan')) return;
+    const taken = {};
+    day.diaries.forEach(x => { if (x.planId && x.id !== S.formDiaryId) taken[x.planId] = true; });
+    const opts = day.plans.filter(p => !taken[p.id] && p.status !== '취소');
+    sel.innerHTML = '<option value="">선택 안 함</option>' + opts.map(p =>
+      `<option value="${p.id}" ${p.id === S.formPlanId ? 'selected' : ''}>${esc((timeText(p) ? timeText(p) + ' ' : '') + p.title)}</option>`).join('');
+  } catch (e) {
+    /* 목록을 못 받아도 원래 연결된 약속은 남김 — '선택 안 함'만 남으면 저장 때 서버가 연결을 끊고 약속을 '예정'으로 되돌림(11-25 감사) */
+    if ($('f_plan')) sel.innerHTML = '<option value="">선택 안 함</option>' + (S.formPlanId ? `<option value="${S.formPlanId}" selected>연결된 약속(목록을 못 불러왔어요)</option>` : '');
+  }
+  if ($('f_plan')) sel.disabled = false;
+}
+async function saveDiary(id) {
+  const form = { id, date: val('f_date'), planId: val('f_plan'), title: val('f_title'), content: val('f_content') };
+  if (!form.date) return showErr('날짜를 골라주세요.');
+  if (!form.title.trim() && !form.content.trim()) return showErr('제목이나 내용 중 하나는 적어주세요.');
+  const files = S.pendingFiles.slice();
+  let result = null;
+  try {
+    await withBusy('f_save', '저장 중…', async b => {
+      const r = await run('api_saveDiary', form);
+      if (files.length) result = await uploadFiles(files, form.date, r.id, (i, n) => { b.innerHTML = `<span class="spinner-sm"></span>사진 올리는 중 ${i}/${n}`; });
+    });
+    closeSheet();
+    if (result && result.fails) toast(`일기는 저장했는데 사진 ${result.fails}장은 못 올렸어요: ${result.lastErr}`, true);
+    else toast('저장했어요');
+    refreshCurrent();
+  } catch (e) { showErr(e.message); }
+}
+
+/* ── 💡 다녀온 기록: 사진 + 내 한 줄 소감을 한 화면에서 (긴 일기는 선택) ──
+   감정 점수·기분 선택은 일부러 없음 (계획서 9장: 같이 보는 기록이라 부담·다툼 우려) */
+function openRecordVisit(planId) {
+  const p = S.planMap[planId]; if (!p) return;
+  S.formPlanId = planId; S.pendingFiles = [];
+  const mine = (p.notes || []).filter(n => isMine(n.author))[0];
+  const other = (S.users || []).filter(u => !S.me || u !== S.me.name)[0];
+  openSheet('다녀온 기록 남기기', `
+    <div class="rounded-2xl bg-soft p-4 mb-5">
+      ${p.date ? `<p class="text-small text-primary font-semibold flex items-center gap-1.5">${icon('calendar_today', 'text-[18px]')}${fmtDot(p.date)}</p>` : ''}
+      <p class="text-h2 text-ink ${p.date ? 'mt-1.5 ' : ''}break-words">${esc(p.title)}</p>
+      ${p.place ? `<p class="text-small text-muted mt-1 flex items-center gap-1">${icon('location_on', 'text-[16px]')}${esc(p.place)}</p>` : ''}
+      ${!p.date ? `<div class="mt-3"><label class="text-tiny text-muted block mb-1">다녀온 날짜</label><input id="f_visitDate" type="date" value="${S.today}" class="${INPUT_W}"></div>` : ''}</div>
+    ${photoPickerHtml()}
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-body font-semibold text-ink">${S.me ? esc(S.me.name) + '님의' : '내'} 한 줄</span>
+      ${other ? `<span class="px-2.5 py-1 rounded-full bg-mint/60 text-primary-strong text-tiny">${esc(other)}에게도 보여요</span>` : ''}</div>
+    <div class="relative mb-4">
+      <textarea id="f_note" maxlength="100" rows="3" oninput="noteCount()" onkeydown="if(event.key==='Enter')event.preventDefault()"
+        class="w-full rounded-2xl bg-soft p-4 pb-9 text-[16px] text-ink placeholder:text-faint border border-transparent focus:bg-white focus:border-primary focus:outline-none resize-none" placeholder="예: 웨이팅 길었지만 맛있었다">${esc(mine ? mine.text : '')}</textarea>
+      <span id="f_noteCount" class="absolute right-4 bottom-3 text-small text-muted pointer-events-none">${(mine ? mine.text.length : 0)} / 100자</span></div>
+    ${ERR_P}
+    <button id="f_save" onclick="saveVisit()" class="w-full h-14 rounded-2xl bg-primary-strong text-white text-head flex items-center justify-center gap-1.5 shadow-float active:opacity-90 disabled:opacity-60">다녀왔어요 ${icon('check', 'text-[22px]')}</button>
+    <p class="text-small text-muted text-center mt-3">사진·한 줄 없이 눌러도 '다녀왔어요'로 표시돼요</p>`);
+}
+function noteCount() { const n = $('f_noteCount'); if (n) n.textContent = `${val('f_note').length} / 100자`; }
+async function saveVisit() {
+  const p = S.planMap[S.formPlanId], files = S.pendingFiles.slice();
+  if (!p) return showErr('약속을 다시 골라주세요.');
+  const visitDate = p.date || val('f_visitDate') || S.today;
+  const note = val('f_note').trim(), content = '';   // 긴 일기 칸은 뺌(11-05 사용자: 한 줄이면 충분)
+  let result = null;
+  try {
+    await withBusy('f_save', '저장 중…', async b => {
+      const r = await run('api_recordVisit', { planId: p.id, date: p.date ? '' : visitDate, note, content, withDiary: files.length > 0 || !!content });
+      if (files.length) result = await uploadFiles(files, visitDate, r.diaryId, (i, n) => { b.innerHTML = `<span class="spinner-sm"></span>사진 올리는 중 ${i}/${n}`; });
+    });
+    closeSheet();
+    toast(result && result.fails ? `기록했어요. 사진 ${result.fails}장은 못 올렸어요: ${result.lastErr}` : '기록했어요', !!(result && result.fails));
+    refreshCurrent();
+  } catch (e) { showErr(e.message); }
+}
+/** 다녀온 약속 카드의 "내 한 줄" 버튼 */
+function noteButton(p) {
+  const mine = (p.notes || []).some(n => isMine(n.author));
+  return `<button onclick="openNoteForm('${p.id}')" class="w-full h-11 rounded-full bg-primary-soft text-primary text-body font-semibold flex items-center justify-center gap-1.5 active:opacity-80">${icon('edit', 'text-[18px]')}${mine ? '내 한 줄 고치기' : '내 한 줄 남기기'}</button>`;
+}
+function openNoteForm(planId) {
+  const p = S.planMap[planId]; if (!p) return;
+  S.formPlanId = planId;
+  const mine = (p.notes || []).filter(n => isMine(n.author))[0];
+  openSheet('한 줄 남기기', `
+    <div class="rounded-2xl bg-soft p-4 mb-5"><p class="text-small text-primary font-semibold">${fmtDot(p.date)}</p><p class="text-head text-ink mt-1 break-words">${esc(p.title)}</p></div>
+    <div class="relative mb-4">
+      <textarea id="f_note" maxlength="100" rows="3" oninput="noteCount()" onkeydown="if(event.key==='Enter')event.preventDefault()"
+        class="w-full rounded-2xl bg-soft p-4 pb-9 text-[16px] text-ink placeholder:text-faint border border-transparent focus:bg-white focus:border-primary focus:outline-none resize-none" placeholder="예: 다음엔 디저트도 먹자">${esc(mine ? mine.text : '')}</textarea>
+      <span id="f_noteCount" class="absolute right-4 bottom-3 text-small text-muted pointer-events-none">${(mine ? mine.text.length : 0)} / 100자</span></div>
+    ${ERR_P}
+    <button id="f_save" onclick="saveNote()" class="${BTN_PRIMARY}">저장</button>
+    ${mine ? `<button onclick="runDelete(this, () => run('api_saveNote', '${planId}', ''), '한 줄을 지웠어요')" class="${BTN_DANGER}">내 한 줄 지우기</button>` : ''}`);
+}
+async function saveNote() {
+  const text = val('f_note').trim();
+  if (!text) return showErr('한 줄 적어주세요.');
+  try {
+    await withBusy('f_save', '저장 중…', () => run('api_saveNote', S.formPlanId, text));
+    closeSheet(); toast('저장했어요'); refreshCurrent();
+  } catch (e) { showErr(e.message); }
+}
+
+/* ── 기념일·생일 관리 (스티치 "기념일 관리 시트") ── */
+function toggleRow(title, desc, key) {
+  return `<label class="flex items-center justify-between gap-3 py-3.5 cursor-pointer">
+    <span><span class="block text-body text-ink">${title}</span><span class="block text-tiny text-muted font-normal mt-0.5">${desc}</span></span>
+    <span class="relative shrink-0">
+      <input type="checkbox" ${annivDraft()[key] ? 'checked' : ''} onchange="setAnnivDraft('${key}', this.checked)" class="peer sr-only">
+      <span class="block w-[52px] h-8 rounded-full bg-[#c9d1dc] peer-checked:bg-primary transition-colors"></span>
+      <span class="absolute top-1 left-1 w-6 h-6 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5"></span>
+    </span></label>`;
+}
+/* 표시 설정은 "임시본(draft)"에서 고치다가 [저장]을 눌러야 진짜로 반영 — 기념일 추가/삭제로 화면이 다시 그려져도 임시본은 유지(keep) */
+function annivDraft() { return S.annivDraft || (S.annivDraft = annivPref()); }
+const ACOUNT_ON = 'bg-white text-primary font-bold shadow-card', ACOUNT_OFF = 'text-muted';
+function openAnnivManager(keep) {
+  S.annivEditId = null;
+  if (!keep) S.annivDraft = null;
+  const list = (S.annivs || []).slice().sort((a, b) => (a.date.slice(5) < b.date.slice(5) ? -1 : 1));
+  const count = annivDraft().count;
+  openSheet('기념일·생일 관리', `
+    <div class="flex gap-2.5 p-4 rounded-2xl bg-tint mb-6">${icon('info', 'text-primary text-[20px] shrink-0')}
+      <p class="text-small text-muted leading-relaxed">${S.startDate ? `처음 만난 날(${S.startDate.replace(/-/g, '.')})을 기준으로 기념일을 자동으로 계산해서 홈에 띄워드려요.` : `설정에서 <b>처음 만난 날</b>을 넣으면 100일·1000일·주년 같은 기념일을 자동으로 챙겨요.`}</p></div>
+
+    <div class="flex items-center justify-between mb-2"><h4 class="text-head text-ink">표시 설정</h4><span class="text-tiny text-muted font-normal">이 기기에 저장</span></div>
+    <div class="rounded-2xl bg-soft px-4 mb-6 divide-y divide-line">
+      <div class="flex items-center justify-between gap-3 py-3"><span class="text-body text-ink">홈 화면 표시 개수</span>
+        <div class="flex p-1 rounded-xl bg-soft-2">${[1, 2, 3, 4, 5].map(n =>
+          `<button data-acount="${n}" onclick="setAnnivDraft('count', ${n})" aria-label="${n}개" class="w-10 h-9 rounded-lg text-small ${count === n ? ACOUNT_ON : ACOUNT_OFF}">${n}</button>`).join('')}</div></div>
+      ${toggleRow('만난 날수 기념일 자동 챙기기', '100·200·300·500·1000일, 그 뒤로는 1000일마다', 'auto100')}
+      ${toggleRow('주년 자동 챙기기', '1주년, 2주년, 3주년…', 'autoYear')}
+    </div>
+    <button id="f_prefsave" onclick="saveAnnivPref()" class="${BTN_SOFT} w-full -mt-3 mb-6 !h-12">표시 설정 저장</button>
+
+    <div class="flex items-center justify-between mb-2"><h4 class="text-head text-ink">등록된 기념일</h4><span class="text-small text-primary font-semibold">총 ${list.length}개</span></div>
+    ${list.length ? `<div class="flex flex-col gap-2 mb-6">${list.map(a => {
+      const p = ymd(a.date);
+      return `<div class="flex items-center gap-3 p-3 rounded-2xl bg-soft">
+        ${annivBadge({ name: a.name, kind: 'custom' }, 'w-12 h-12 rounded-xl')}
+        <button onclick="editAnniv('${a.id}')" aria-label="${esc(a.name)} 수정" class="flex-1 min-w-0 min-h-[44px] text-left active:opacity-70"><span class="flex items-center gap-1.5 min-w-0"><span class="text-body font-semibold text-ink truncate">${esc(a.name)}</span>
+          <span class="px-1.5 py-0.5 rounded-md bg-secondary-soft text-secondary text-tiny shrink-0">${a.yearly ? '매년 반복' : '1회성'}</span></span>
+          <span class="block text-small text-muted">${a.yearly ? `매년 ${p.m}월 ${p.d}일` : `${p.y}년 ${p.m}월 ${p.d}일`}</span></button>
+        <button onclick="toggleCelebrate(this, '${a.id}')" aria-label="그날 축하하기 ${a.celebrate ? '끄기' : '켜기'}" aria-pressed="${!!a.celebrate}" class="min-w-[44px] h-11 rounded-full flex items-center justify-center ${a.celebrate ? 'text-primary' : 'text-faint/60'} active:bg-soft-2">${icon('celebration', a.celebrate ? 'fill-1' : '')}</button>
+        <button onclick="deleteAnniv(this, '${a.id}')" aria-label="삭제" class="min-w-[44px] h-11 px-1 rounded-full text-faint flex items-center justify-center active:bg-soft-2">${icon('delete')}</button></div>`;
+    }).join('')}</div>` : `<p class="text-small text-muted mb-6">아직 등록한 날이 없어요. 생일처럼 매년 챙길 날을 추가해보세요.</p>`}
+
+    <div class="rounded-2xl bg-soft p-4">
+      <h4 id="f_ahead" class="text-head text-ink mb-3">새 기념일 추가</h4>
+      ${field('기념일 이름', `<input id="f_aname" maxlength="30" class="${INPUT_W}" placeholder="예: 봄이 생일, 졸업식">`)}
+      ${field('날짜 선택', `<input id="f_adate" type="date" min="1900-01-01" max="2099-12-31" oninput="normalizeDateInput(this)" onchange="normalizeDateInput(this)" class="${INPUT_W}">`)}
+      <label class="flex items-center gap-2.5 mb-4 text-body text-ink min-h-[44px]"><input id="f_ayearly" type="checkbox" checked class="w-5 h-5 rounded-md accent-[#E35D85]">매년 같은 날 반복</label>
+      <label class="flex items-center gap-2.5 mb-4 -mt-2 text-body text-ink min-h-[44px]"><input id="f_acele" type="checkbox" class="w-5 h-5 rounded-md accent-[#E35D85]"><span>그날 축하하기</span></label>
+      ${ERR_P}
+      <button id="f_save" onclick="saveAnniv()" class="${BTN_PRIMARY}">${icon('add', 'text-[20px]')}기념일 추가</button>
+    </div>`, '둘만의 소중한 날들을 놓치지 않게 기록해요');
+}
+/** 개수/스위치를 누르면 임시본만 바꿈 (화면은 다시 그리지 않아서 스크롤이 안 튐) */
+function setAnnivDraft(key, value) {
+  annivDraft()[key] = value;
+  if (key === 'count') document.querySelectorAll('[data-acount]').forEach(b => {
+    b.className = 'w-10 h-9 rounded-lg text-small ' + (+b.dataset.acount === value ? ACOUNT_ON : ACOUNT_OFF);
+  });
+}
+/** [표시 설정 저장] — 임시본을 이 기기에 저장하고 홈/캘린더에 바로 반영 */
+function saveAnnivPref() {
+  LS.set('annivPref', annivDraft());
+  toast('저장했어요');
+  const h = LS.get('home');
+  if (S.view === 'home' && h) { $('view-home').innerHTML = renderHome(h); loadCover(); fillThumbs(); }
+  else if (S.view === 'calendar') loadCalendar();
+}
+/** 기념일 수정: 관리 창 아래 폼에 값을 채우고 "수정 저장"으로 바꿈 (하루 기록 위 기념일 이름표를 눌러도 여기로) */
+function editAnniv(id) {
+  const a = (S.annivs || []).find(x => x.id === id);
+  if (!a) return;
+  if (!$('f_ahead')) openAnnivManager();
+  S.annivEditId = id;
+  $('f_aname').value = a.name; $('f_adate').value = a.date; $('f_ayearly').checked = a.yearly; $('f_acele').checked = !!a.celebrate;
+  $('f_ahead').textContent = '기념일 수정'; $('f_save').textContent = '수정 저장';
+  $('f_ahead').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function saveAnniv() {
+  normalizeDateInput($('f_adate'));
+  const form = { id: S.annivEditId || '', name: val('f_aname').trim(), date: val('f_adate'), yearly: $('f_ayearly').checked, celebrate: $('f_acele').checked };
+  if (!form.name) return showErr('이름을 적어주세요.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) return showErr('날짜를 네 자리 연도로 골라주세요.');
+  try {
+    const r = await withBusy('f_save', '저장 중…', () => run('api_saveAnniv', form));
+    const item = { id: r.id, name: form.name, date: form.date, yearly: form.yearly, celebrate: form.celebrate };
+    S.annivs = form.id ? (S.annivs || []).map(a => (a.id === form.id ? item : a)) : (S.annivs || []).concat([item]);
+    LS.clear(k => k.indexOf('rb_month_') === 0);      // 캘린더 기억도 새로
+    toast(form.id ? '수정했어요' : '추가했어요'); openAnnivManager(true); refreshCurrent();
+  } catch (e) { showErr(e.message); }
+}
+/** 등록된 기념일의 축하 버튼: 그날 깜짝 축하(팝업·폭죽·파티 홈) 켜기/끄기 */
+async function toggleCelebrate(btn, id) {
+  const a = (S.annivs || []).find(x => x.id === id);
+  if (!a) return;
+  try {
+    btn.disabled = true; btn.innerHTML = '<span class="spinner-sm"></span>';
+    await run('api_saveAnniv', { id, name: a.name, date: a.date, yearly: a.yearly, celebrate: !a.celebrate });
+    a.celebrate = !a.celebrate;
+    toast(a.celebrate ? '그날 축하할게요' : '축하하기를 껐어요'); openAnnivManager(true); refreshCurrent();
+  } catch (e) { restoreBtn(btn); showErr(e.message); }
+}
+async function deleteAnniv(btn, id) {
+  if (!confirmTwice(btn, '<span class="text-small font-bold text-danger whitespace-nowrap px-1">삭제?</span>')) return;
+  try {
+    btn.disabled = true; btn.innerHTML = '<span class="spinner-sm"></span>';
+    await run('api_deleteAnniv', id);
+    S.annivs = (S.annivs || []).filter(a => a.id !== id);
+    LS.clear(k => k.indexOf('rb_month_') === 0);
+    toast('지웠어요'); openAnnivManager(true); refreshCurrent();
+  } catch (e) { restoreBtn(btn); showErr(e.message); }
+}
+
+/* ── 사진 올리기 ── */
+function openUpload(date, diaryId) {
+  S.pendingFiles = []; S.formDiaryPreset = diaryId || '';
+  openSheet('사진 올리기', `
+    <div class="grid grid-cols-2 gap-3">
+      ${field('날짜', `<input id="f_date" type="date" class="${INPUT}" value="${esc(date || S.today)}" onchange="loadDiaryOptions()">`)}
+      ${field('어느 일기에?', `<select id="f_diary" class="${INPUT}"><option value="">불러오는 중…</option></select>`)}
+    </div>
+    ${photoPickerHtml()}
+    ${ERR_P}
+    <button id="f_save" onclick="saveUpload()" class="${BTN_PRIMARY}">올리기</button>`);
+  loadDiaryOptions();
+  pickFrom('album');                               // 누르자마자 앨범 열기
+}
+async function loadDiaryOptions() {
+  const sel = $('f_diary'), date = val('f_date');
+  if (!sel || !date) return;
+  const t = newToken('opt');
+  sel.disabled = true; sel.innerHTML = '<option value="">불러오는 중…</option>';
+  try {
+    const day = await run('api_getDay', date);
+    if (stale('opt', t) || !$('f_diary')) return;
+    const preset = S.formDiaryPreset || (day.diaries.length === 1 ? day.diaries[0].id : '');
+    sel.innerHTML = '<option value="">일기 없이 날짜에만</option>' + day.diaries.map(d =>
+      `<option value="${d.id}" ${d.id === preset ? 'selected' : ''}>${esc(d.author + ': ' + (d.title || snippet(d.content) || '제목 없음'))}</option>`).join('');
+  } catch (e) { if ($('f_diary')) sel.innerHTML = '<option value="">일기 없이 날짜에만</option>'; }
+  if ($('f_diary')) sel.disabled = false;
+}
+async function saveUpload() {
+  const date = val('f_date'), diaryId = val('f_diary'), files = S.pendingFiles.slice();
+  if (!date) return showErr('날짜를 골라주세요.');
+  if (!files.length) return showErr('사진을 먼저 골라주세요.');
+  let result = null;
+  try {
+    await withBusy('f_save', '올리는 중…', async b => {
+      result = await uploadFiles(files, date, diaryId, (i, n) => { b.innerHTML = `<span class="spinner-sm"></span>올리는 중 ${i}/${n}`; });
+    });
+    if (result.fails === files.length) return showErr('사진을 못 올렸어요: ' + result.lastErr);
+    closeSheet();
+    toast(result.fails ? `${files.length - result.fails}장 올렸어요 (${result.fails}장 실패: ${result.lastErr})` : `사진 ${files.length}장을 올렸어요`, !!result.fails);
+    refreshCurrent();
+  } catch (e) { showErr(e.message); }
+}
+
+/* ════════════════ 사진 크게 보기 ════════════════ */
+function openViewer(id) {
+  S.vList = S.dayPhotoIds.indexOf(id) >= 0 ? S.dayPhotoIds.slice() : [id];
+  S.vIdx = S.vList.indexOf(id);
+  $('viewer').classList.remove('hidden');
+  lockScroll(true);
+  pushLayer('viewer');
+  showViewerPhoto();
+}
+function closeViewer() { if (S.busy) return; hideViewer(); popLayerByUi('viewer'); }
+function hideViewer() { $('viewer').classList.add('hidden'); lockScroll(false); }
+function moveViewer(n) { const i = S.vIdx + n; if (i < 0 || i >= S.vList.length) return; S.vIdx = i; showViewerPhoto(); }
+async function showViewerPhoto() {
+  const id = S.vList[S.vIdx], img = $('vImg'), t = newToken('viewer');
+  $('vCount').textContent = `${S.vIdx + 1} / ${S.vList.length}`;
+  $('vPrev').classList.toggle('hidden', S.vIdx === 0);
+  $('vNext').classList.toggle('hidden', S.vIdx === S.vList.length - 1);
+  const del = $('vDel'); del.removeAttribute('data-armed'); del.disabled = false; del.textContent = '삭제';
+  img.classList.add('opacity-0'); $('vSpin').classList.remove('hidden');
+  if (S.thumbs[id] && S.thumbs[id] !== 'none') { img.src = S.thumbs[id]; img.classList.remove('opacity-0'); }   // 작은 사진 먼저
+  try {
+    const src = S.fulls[id] || await run('api_getPhoto', id);
+    if (stale('viewer', t)) return;
+    if (src) {
+      S.fulls[id] = src;
+      const keys = Object.keys(S.fulls); if (keys.length > 12) delete S.fulls[keys[0]];   // 큰 사진은 최근 12장만 보관
+      img.src = src; img.classList.remove('opacity-0');
+    } else toast('사진 파일을 찾을 수 없어요', true);
+  } catch (e) { if (!stale('viewer', t)) toast(e.message, true); }
+  if (!stale('viewer', t)) $('vSpin').classList.add('hidden');
+}
+async function setCover() {
+  const id = S.vList[S.vIdx], b = $('vCover');
+  try {
+    b.disabled = true;
+    await run('api_saveSettings', { coverPhotoId: id });
+    S.coverPhotoId = id;
+    if (S.fulls[id]) LS.set('cover', { id, src: S.fulls[id] });
+    const h = LS.get('home'); if (h) { h.coverPhotoId = id; LS.set('home', h); }
+    toast('대표 사진으로 정했어요');
+  } catch (e) { toast(e.message, true); }
+  b.disabled = false;
+}
+async function deletePhoto(btn) {
+  if (!confirmTwice(btn)) return;
+  const id = S.vList[S.vIdx];
+  try {
+    S.busy = true; btn.disabled = true; btn.innerHTML = '<span class="spinner-sm"></span>';
+    await run('api_deletePhoto', id);
+    delete S.thumbs[id]; delete S.fulls[id]; LS.clear(k => k === 'rb_th_' + id);
+    if (S.coverPhotoId === id) { S.coverPhotoId = ''; LS.clear(k => k === 'rb_cover'); }
+    S.busy = false; restoreBtn(btn); closeViewer();
+    toast('사진을 지웠어요 (드라이브 휴지통에서 30일 안에 되살릴 수 있어요)'); refreshCurrent();
+  } catch (e) { S.busy = false; restoreBtn(btn); toast(e.message, true); }
+}
+
+/* ════════════════ 5. 지니 옷입히기 ════════════════ */
+/*GENIE:BEGIN*/
+const GENIE = {"css":".gl{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}.gb{background-repeat:no-repeat;background-size:100% 100%;background-image:var(--u)}.gm{-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-image:var(--u);mask-image:var(--u)}.gu-base{--u:url(~base.cabfe3f8.webp)}.gh{-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-image:var(--m);mask-image:var(--m)}.gu-bottom_long{--u:url(~bottom_long.2bc7b972.webp)}.gu-bottom_short{--u:url(~bottom_short.677f004b.webp)}.gu-outer_coat{--u:url(~outer_coat.0ae87aa6.webp)}.gu-outer_jacket{--u:url(~outer_jacket.0eb146ac.webp)}.gu-outer_knit{--u:url(~outer_knit.6ace5f35.webp)}.gu-outer_windbreaker{--u:url(~outer_windbreaker.9cc537f7.webp)}.gu-shoes_boots{--u:url(~shoes_boots.be919111.webp)}.gh-shoes_boots{--m:url(~k_boots.7431d736.webp)}.gu-shoes_loafers{--u:url(~shoes_loafers.41295f12.webp)}.gh-shoes_loafers{--m:url(~k_loafers.b6f40a3c.webp)}.gu-shoes_sandals{--u:url(~shoes_sandals.c92af955.webp)}.gh-shoes_sandals{--m:url(~k_sandals.ef5500b1.webp)}.gu-shoes_slippers{--u:url(~shoes_slippers.94606c8b.webp)}.gh-shoes_slippers{--m:url(~k_slippers.0cc8656b.webp)}.gu-shoes_sneakers{--u:url(~shoes_sneakers.882d05c0.webp)}.gh-shoes_sneakers{--m:url(~k_sneakers.7ed62af5.webp)}.gu-top_hoodie{--u:url(~top_hoodie.a7bfe592.webp)}.gu-top_longsleeve{--u:url(~top_longsleeve.f75f471c.webp)}.gu-top_shirt{--u:url(~top_shirt.67dd5b1c.webp)}.gu-top_tee{--u:url(~top_tee.33201a82.webp)}.cface{display:block;width:100%;height:100%;border-radius:9999px;background-color:#e9eefb;background-repeat:no-repeat;background-position:center;background-size:90%;background-image:var(--u)}.gu-face_fox{--u:url(~face_fox.988a36ac.webp)}.gu-face_bunny{--u:url(~face_bunny.f79fc16a.webp)}.gu-pair{--u:url(~pair.ed7a010a.webp)}.cpair{display:block;width:100%;height:100%;background-repeat:no-repeat;background-position:center;background-size:contain;background-image:var(--u)}.gx-thin{background-image:repeating-linear-gradient(135deg,rgba(70,50,30,.10) 0 1px,transparent 1px 7px)}.gx-cotton{background-image:radial-gradient(rgba(70,50,30,.20) 0.9px,transparent 1.3px);background-size:6px 6px}.gx-denim{background-image:repeating-linear-gradient(45deg,rgba(25,40,80,.22) 0 1.4px,transparent 1.4px 4px)}.gx-knit{background-image:repeating-linear-gradient(90deg,rgba(60,40,25,.22) 0 1.6px,transparent 1.6px 5px)}.gx-wool{background-image:radial-gradient(rgba(70,50,30,.26) 0.8px,transparent 1.2px),radial-gradient(rgba(70,50,30,.18) 0.7px,transparent 1.1px);background-size:5px 5px,7px 7px;background-position:0 0,2px 3px}","base":"https:\/\/woori-gilokjang.web.app/genie/","crop":{"하의":[32.2,274.8,457.5],"아우터":[-85.8,64.1,597.8],"신발":[150.7,542.3,225.7],"상의":[81.3,72.3,340.4]},"w":512,"h":768,"ids":["bottom_long","bottom_short","outer_coat","outer_jacket","outer_knit","outer_windbreaker","shoes_boots","shoes_loafers","shoes_sandals","shoes_slippers","shoes_sneakers","top_hoodie","top_longsleeve","top_shirt","top_tee"]};
+/*GENIE:END*/
+function ensureGenieCss() {
+  if (document.getElementById('genieCss')) return;
+  const st = document.createElement('style'); st.id = 'genieCss'; st.textContent = GENIE.css.split('~').join(GENIE.base); document.head.appendChild(st);
+}
+ensureGenieCss();
+
+/* 옷 입히기 화면 코드는 처음 옷 탭을 누를 때만 Firebase에서 불러옴 — 화면 크기 한계(11-23). 원본은 closet/closet.js, 배포 때 build-dist가 이 주소를 web/app/closet-<해시>.js로 바꿈(11-25) */
+const CLOSET_JS = 'https:\/\/woori-gilokjang.web.app/closet/closet-v1.js';
+function loadCloset() {
+  if (window.closetOpen) return window.closetOpen();
+  $('view-closet').innerHTML = `<div class="flex flex-col gap-5">${skel('h-[330px] rounded-3xl')}${skel('h-20')}${skelRows(3)}</div>`;
+  const s = document.createElement('script');
+  s.src = CLOSET_JS;
+  s.onload = () => window.closetOpen();
+  s.onerror = () => { s.remove(); $('view-closet').innerHTML = errorHtml('옷장 화면을 받지 못했어요. 인터넷을 확인해 주세요', 'loadCloset'); };
+  document.head.appendChild(s);
+}
+/* ════════════════ 설정 ════════════════ */
+function openSettings() {
+  const card = (title, body) => `<section class="rounded-2xl bg-soft p-4 mb-3"><p class="text-body font-bold text-ink mb-3">${title}</p>${body}</section>`;
+  const inline = (inputHtml, btnId, onclick) => `<div class="flex gap-2">${inputHtml}<button id="${btnId}" onclick="${onclick}" class="shrink-0 h-[50px] px-5 rounded-xl bg-primary text-white text-small font-semibold active:bg-primary-strong disabled:opacity-60">저장</button></div>`;
+  openSheet('설정', `
+    ${ERR_P}
+    ${card('내 이름', inline(`<input id="f_name" maxlength="20" class="${INPUT_W}" placeholder="예: 진" value="${esc(S.me ? S.me.name : '')}">`, 'f_save_name', 'saveMyName()') +
+      '<p class="text-small text-muted mt-2">일기·약속에 이 이름으로 보여요. 예전 기록도 같이 바뀌어요.</p>')}
+    ${card('처음 만난 날', inline(`<input id="f_start" type="date" class="${INPUT_W}" value="${esc(S.startDate)}">`, 'f_save_start', 'saveStart()') +
+      '<p class="text-small text-muted mt-2">홈에 "알게 된 지 N일"로 보여요.</p>')}
+    ${card('기념일·생일', `<p class="text-small text-muted">생일처럼 매년 챙길 날을 등록하고, 홈에 몇 개 보일지 정해요.</p>
+      <button onclick="openAnnivManager()" class="mt-3 h-11 px-4 rounded-xl bg-white text-primary text-small font-semibold flex items-center gap-1 shadow-card">${annivGlyph({ kind: 'custom' }, 20)}기념일 관리</button>`)}
+    ${card('알림', pushCardHtml())}
+    ${card('대표 사진', `<p class="text-small text-muted">홈 맨 위 사진을 누르면 바로 바꿀 수 있어요.</p>
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <button onclick="closeSheet(); pickCover()" class="h-11 rounded-xl bg-white text-primary text-small font-semibold flex items-center justify-center gap-1 shadow-card">${icon('photo_library', 'text-[18px]')}지금 바꾸기</button>
+        ${S.coverPhotoId ? `<button id="f_cover" onclick="clearCover()" class="h-11 rounded-xl bg-white text-small font-semibold text-muted shadow-card">대표 사진 내리기</button>` : ''}
+      </div>`)}
+    ${card('이 기기', `<p class="text-small text-muted">빨리 열리도록 본 화면과 사진을 이 기기에 잠깐 저장해 둬요. 다른 사람과 같이 쓰는 기기라면 지워주세요.</p>
+      <button onclick="clearDevice()" class="h-11 mt-3 px-4 rounded-xl bg-white text-small font-semibold text-danger shadow-card">이 기기에 저장된 내용 지우기</button>`)}
+    ${S.me ? `<p class="mt-4 text-center text-small text-faint">${esc(S.me.email)}로 들어와 있어요</p>` : ''}`);
+}
+/** 설정 "알림" 칸: 알림 켜기는 Firebase 페이지(web/alarm.html)에서 — 앱 화면(구글 주소) 안에서는 알림 권한을 못 받아서 */
+function pushCardHtml() {
+  const p = S.push || { mine: 0, others: 0 }, l = p.last;
+  const lastTxt = l ? `마지막 알림 ${esc(l.at.slice(5, 16))} · ${l.fail ? `실패 ${l.fail}건 <span class="break-all">${esc(String(l.err || '').slice(0, 80))}</span>` : `${l.ok}건 보냄`}` : '';
+  return `<p class="text-small text-muted">상대가 새 약속·일기·소감을 올리면 폰에 알려 드려요. 폰마다 한 번씩 켜 주세요.</p>
+    <a href="https:\/\/woori-gilokjang.web.app/alarm.html" target="_top" class="mt-3 h-11 px-4 rounded-xl bg-white text-primary text-small font-semibold inline-flex items-center gap-1 shadow-card">${icon('notifications', 'text-[18px]')}이 폰에서 알림 받기</a>
+    ${p.mine ? `<button id="f_push_test" onclick="pushTest()" class="mt-3 ml-1 h-11 px-4 rounded-xl bg-white text-primary text-small font-semibold inline-flex items-center gap-1 shadow-card">${icon('navigation', 'text-[18px]')}나에게 시험 알림</button>` : ''}
+    <p id="push_info" class="text-tiny text-faint mt-2">알림 받는 기기: 나 ${p.mine}대 · 상대 ${p.others}대${lastTxt ? '<br>' + lastTxt : ''}</p>`;
+}
+async function pushTest() {
+  try {
+    S.push = await withBusy('f_push_test', '보내는 중', () => run('api_pushTest'));
+    const l = S.push.last;
+    toast(l && l.fail ? '알림 보내기 실패 — 아래 글을 확인해 주세요' : '시험 알림을 보냈어요. 1분 안에 와요');
+    const box = $('push_info'), html = pushCardHtml();     // 아래 "알림 받는 기기·마지막 알림" 줄만 새 결과로
+    if (box) box.outerHTML = html.slice(html.indexOf('<p id="push_info"'));
+  } catch (e) { showErr(e.message); }
+}
+async function saveMyName() {
+  const v = val('f_name').trim();
+  if (!v) return showErr('이름을 적어주세요.');
+  try {
+    const r = await withBusy('f_save_name', '', () => run('api_setMyName', v));
+    if (S.me) S.me.name = r.name;
+    LS.clear(k => k.indexOf('rb_th_') !== 0 && k !== 'rb_cover');   // 이름이 들어간 화면 기억만 지움 (사진은 유지)
+    closeSheet(); toast('이름을 바꿨어요'); refreshCurrent();
+  } catch (e) { showErr(e.message); }
+}
+async function saveStart() {
+  const v = val('f_start');
+  try {
+    await withBusy('f_save_start', '', () => run('api_saveSettings', { startDate: v }));
+    S.startDate = v; closeSheet(); toast('저장했어요'); refreshCurrent();
+  } catch (e) { showErr(e.message); }
+}
+async function clearCover() {
+  try {
+    await withBusy('f_cover', '', () => run('api_saveSettings', { coverPhotoId: '' }));
+    S.coverPhotoId = ''; LS.clear(k => k === 'rb_cover'); closeSheet(); toast('대표 사진을 내렸어요'); refreshCurrent();
+  } catch (e) { showErr(e.message); }
+}
+function clearDevice() {
+  LS.clear(); S.thumbs = {}; S.fulls = {};
+  closeSheet(); toast('이 기기에 저장된 내용을 지웠어요');
+}
+
+/* ════════════════ 시작 ════════════════ */
+go('home');
+</script>
+</body>
+</html>

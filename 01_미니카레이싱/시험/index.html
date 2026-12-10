@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4WD 포켓 서킷</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="ui.css?v=20">
+</head>
+<body>
+  <div id="app" data-view="title">
+    <!-- 공용 슬림 상단 HUD (타이틀/로딩에선 숨김) -->
+    <header class="topbar" id="topbar" hidden>
+      <div class="hud-box hud-main">
+        <button class="hud-back" id="tb-back" hidden>← 로비</button>
+        <div class="brand">4WD 포켓 서킷 <span class="brand-pill" id="tb-screen" hidden>로비</span></div>
+        <span class="hud-sep"></span>
+        <div class="hud-stat"><img src="img/ui/coin.png" alt=""><b class="num" id="tb-money">10,000</b>원</div>
+        <span class="hud-sep"></span>
+        <div class="hud-stat"><b class="num" id="tb-wins">0</b>승</div>
+        <span class="hud-sep"></span>
+        <button type="button" class="hud-stat hud-badge-btn" id="town-badges" title="챔피언 뱃지 보기">
+          뱃지 <b class="num" id="tb-badges">0 / 8</b>
+        </button>
+      </div>
+      <div class="hud-settings-wrap">
+        <button type="button" class="hud-box hud-gear" id="btn-to-title" title="타이틀로">타이틀</button>
+        <button type="button" class="hud-box hud-gear" id="btn-settings" title="설정 · 음량">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.2 1h3.6l.5 2 1.2.5 1.8-1.1 2.5 2.5-1.1 1.8.5 1.2 2 .5v3.6l-2 .5-.5 1.2 1.1 1.8-2.5 2.5-1.8-1.1-1.2.5-.5 2H6.2l-.5-2-1.2-.5-1.8 1.1-2.5-2.5 1.1-1.8-.5-1.2-2-.5V6.2l2-.5.5-1.2-1.1-1.8 2.5-2.5 1.8 1.1 1.2-.5.5-2zM8 5.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z" transform="scale(0.84) translate(1.4,1.4)"/></svg>
+        </button>
+        <div class="hud-box hud-vol-pop" id="vol-pop" hidden>
+          <span class="vol-label">효과음</span>
+          <img id="vol-ico" src="img/ui/spk_on.png" alt="">
+          <input id="vol-slider" type="range" min="0" max="1" step="0.05">
+        </div>
+      </div>
+    </header>
+
+    <!-- 0. 타이틀 화면 (1번 시안: 측면 클로즈업 + 좌측 메뉴) -->
+    <section id="view-title" class="view">
+      <div class="title-stage">
+        <div class="title-left">
+          <div class="title-kicker">2D POCKET CIRCUIT</div>
+          <h1 class="title-logo">4WD 포켓 서킷</h1>
+          <div class="title-rule"></div>
+          <p class="title-sub">부품을 조합해 나만의 미니카를 만들고,<br>5대 서킷 챔피언에 도전하세요.</p>
+          <nav class="title-menu">
+            <button class="title-btn primary" id="btn-title-continue">이어하기</button>
+            <button class="title-btn" id="btn-title-new">새로 시작</button>
+            <button class="title-btn" id="btn-title-garage">차고 바로가기</button>
+          </nav>
+          <div class="title-foot" id="title-save-info"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 0.5 경기 입장 로딩 컷 (6번 시안: 스피드 라인 2D) -->
+    <section id="view-loading" class="view" hidden>
+      <div class="loading-stage">
+        <div class="loading-card">
+          <div class="loading-tag" id="load-tag">서킷 입장 중</div>
+          <div class="loading-title" id="load-title">경기 준비</div>
+          <div class="loading-sub" id="load-sub">트랙 세팅을 점검하고 있습니다...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. 메인 로비 (흐린 공방 + 왼쪽 내 차 + 오른쪽 위계 카드) -->
+    <section id="view-lobby" class="view" hidden>
+      <div class="lobby-stage">
+        <div class="lobby-left">
+          <div class="lobby-label">메인 공방 // 로비</div>
+          <div class="lobby-car-card" id="lobby-car-info"></div>
+        </div>
+        <div class="lobby-right" id="lobby-cards"></div>
+      </div>
+    </section>
+
+    <!-- 2. 2D 레이어 차고 & 부품샵 -->
+    <section id="view-garage" class="view" hidden>
+      <div class="garage-left">
+        <div class="garage-head-bar">
+          <div>
+            <div class="garage-title">차고 // 조립 &amp; 튜닝</div>
+            <div class="garage-sub" id="garage-sub-label">부품에 마우스를 올리면 성능 변화를 미리 볼 수 있어요</div>
+          </div>
+          <div class="tt-controls">
+            <button class="btn btn-sm" id="btn-explode">분해 보기</button>
+            <button class="btn btn-sm" id="btn-dyno">바퀴 회전</button>
+          </div>
+        </div>
+        <div class="turntable-wrap">
+          <canvas id="garage-canvas"></canvas>
+          <div class="tt-warn" id="garage-warn" hidden></div>
+        </div>
+        <div class="slot-strip" id="slot-strip"></div>
+        <div class="metrics-card" id="metrics-card"></div>
+      </div>
+      <div class="garage-right">
+        <div class="garage-context" id="garage-context"></div>
+        <div class="cat-bar">
+          <div class="cat-tabs" id="cat-tabs"></div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-sm" id="btn-preset" hidden>추천 세팅</button>
+            <button class="btn btn-sm" id="btn-repair" hidden>전체 수리</button>
+          </div>
+        </div>
+        <div class="quad-bar" id="quad-bar" hidden></div>
+        <div class="parts-grid" id="parts-grid"></div>
+        <div class="garage-foot">
+          <div id="garage-foot-info" style="font-size:12.5px;font-weight:700;color:var(--muted)"></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn" id="btn-garage-cancel">취소</button>
+            <button class="btn btn-primary btn-lg" id="btn-garage-go">장착 완료</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 2D <canvas> 레이스 화면 -->
+    <section id="view-race" class="view" hidden>
+      <canvas id="race-canvas"></canvas>
+      <div id="race-rush"></div>
+      <div class="race-top">
+        <div class="race-clock-box">
+          <span class="half-pill" id="race-half">전반</span>
+          <span class="num" id="race-time">1:00.00</span>
+        </div>
+        <div id="race-say"></div>
+        <div class="race-tools">
+          <button class="btn btn-sm" id="btn-cam">시점: 전체</button>
+          <button class="btn btn-sm" id="btn-fast">2배속</button>
+          <button class="btn btn-sm" id="btn-quit">포기</button>
+        </div>
+      </div>
+      <div id="race-big"></div>
+      <div class="race-cards" id="race-cards"></div>
+      <div class="minimap-card">
+        <div class="minimap-head"><span id="mm-name">서킷</span><span id="mm-gap" class="num"></span></div>
+        <canvas id="minimap-canvas" width="200" height="118"></canvas>
+      </div>
+    </section>
+
+    <!-- 모달 컨테이너 (경기장 로비 · 공원 선택 · 피트인 · 결과 · 뱃지 도감) -->
+    <div id="modal-layer" class="modal-backdrop" hidden></div>
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script src="sim.js?v=23"></script>
+  <script src="parts.js?v=1"></script>
+  <script src="tracks.js?v=1"></script>
+  <script src="sfx.js?v=23"></script>
+  <script src="recolor.js?v=2"></script>
+  <script type="module" src="app.js?v=20"></script>
+</body>
+</html>

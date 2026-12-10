@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f6f73">
+<meta name="robots" content="noindex, nofollow">
+<title>알림 받기 · 우리 기록장</title>
+<link rel="manifest" href="/app.webmanifest">
+<link rel="icon" href="/icon-v4-round-192.png">
+<link rel="apple-touch-icon" href="/icon-v4-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="우리 기록장">
+<style>
+/* 새 글 알림 켜기 (2026-10-24). 모양은 index.html 안내 페이지 틀 그대로. 기록장 설정 → "이 폰에서 알림 받기"로 들어옴 */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; word-break: keep-all; background: #eaf1f2; color: #161c25; font-family: "Pretendard", -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 18px; line-height: 1.55; }
+.wrap { max-width: 460px; margin: 0 auto; padding: 28px 18px 40px; text-align: center; }
+.logo { width: 112px; height: 112px; border-radius: 28px; box-shadow: 0 6px 18px rgba(13, 87, 90, .18); }
+h1 { margin: 18px 0 14px; font-size: 26px; color: #0d575a; letter-spacing: -.02em; }
+p { margin: 6px 0; color: #3a4556; }
+.btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 60px; margin-top: 16px; border: 0; border-radius: 16px; background: #2f6f73; color: #fff; font: inherit; font-weight: 700; font-size: 20px; text-decoration: none; cursor: pointer; }
+.btn:active { background: #0d575a; }
+.btn:disabled { opacity: .6; }
+.btn.line { background: #fff; color: #2f6f73; border: 2px solid #2f6f73; min-height: 54px; font-size: 18px; }
+.box { margin-top: 18px; padding: 16px; background: #fff; border: 2px solid #2f6f73; border-radius: 16px; text-align: left; font-size: 17px; }
+.box h2 { margin: 0 0 6px; font-size: 18px; color: #0d575a; }
+.box ol { margin: 6px 0 0; padding-left: 24px; }
+.box li { margin: 5px 0; }
+.box b { color: #0d575a; }
+.warn { background: #fff8c9; border-color: #e0c000; }
+.warn h2 { color: #6b4a00; }
+.hide { display: none; }
+.small { margin-top: 22px; font-size: 13px; color: #8b95a1; word-break: break-all; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img class="logo" src="/icon-v4-192.png" alt="우리 기록장">
+  <h1>이 폰에서 알림 받기</h1>
+  <p>상대가 새 약속·일기·소감을 올리면<br>이 폰에 알려 드려요.</p>
+
+  <button class="btn" id="go">알림 받기</button>
+
+  <!-- 아이폰은 홈 화면에 설치한 앱 안에서만 알림을 받을 수 있음(iOS 16.4 이상) -->
+  <div class="box warn hide" id="iosApp">
+    <h2>아이폰은 설치한 앱에서만 돼요</h2>
+    <p style="margin:0">홈 화면의 <b>우리 기록장</b> 아이콘으로 열어서 설정 → <b>이 폰에서 알림 받기</b>를 다시 눌러 주세요. 아직 설치 전이면 아래 버튼으로 먼저 설치해요.</p>
+    <a class="btn line" href="/">앱으로 설치하러 가기</a>
+  </div>
+  <div class="box warn hide" id="denied">
+    <h2>알림이 꺼져 있어요</h2>
+    <ol><li>폰 <b>설정</b> → <b>알림</b>(또는 <b>애플리케이션</b>)을 열어요.</li><li><b>우리 기록장</b>(또는 크롬)을 찾아 알림을 <b>허용</b>으로 바꿔요.</li><li>이 화면에서 <b>알림 받기</b>를 다시 눌러요.</li></ol>
+  </div>
+  <div class="box warn hide" id="nosupport">
+    <h2>이 브라우저는 알림을 못 받아요</h2>
+    <p style="margin:0">안드로이드는 <b>크롬</b>, 아이폰은 <b>홈 화면에 설치한 앱</b>에서 열어 주세요.</p>
+  </div>
+  <div class="box warn hide" id="fail">
+    <h2>알림을 켜지 못했어요</h2>
+    <p style="margin:0">잠시 뒤 다시 눌러 보고, 계속 안 되면 아래 회색 글자를 캡처해서 알려 주세요.</p>
+  </div>
+
+  <a class="btn line" id="back" href="#">기록장으로 돌아가기</a>
+  <div class="small" id="msg"></div>
+</div>
+<script src="/config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+<script>
+// Firebase 웹 앱 설정(hebron-shop 프로젝트의 "woori-gilokjang" 앱). 공개돼도 되는 값 — 이것만으로는 알림을 보낼 수 없음(보내기는 구글 서버 Push.gs만)
+var FB = { apiKey: 'AIzaSyBnCU2ILAuw7QdsiTCOyargIThqSqeEtOY', authDomain: 'hebron-shop.firebaseapp.com', projectId: 'hebron-shop',
+  messagingSenderId: '203605198369', appId: '1:203605198369:web:ef15707c872d041943c560' };
+var ua = navigator.userAgent || '';
+var isIos = /iPhone|iPad|iPod/i.test(ua);
+var entry = '/app.html';
+var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+function $(id) { return document.getElementById(id); }
+function show(id) { $(id).classList.remove('hide'); }
+$('back').href = entry;
+
+var supported = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+if (isIos && !standalone) { show('iosApp'); $('go').classList.add('hide'); }
+else if (!supported) { show('nosupport'); $('go').classList.add('hide'); }
+else if (Notification.permission === 'denied') { show('denied'); }
+
+$('go').onclick = function () {
+  var btn = $('go');
+  btn.disabled = true; btn.textContent = '켜는 중…';
+  Promise.resolve(Notification.requestPermission()).then(function (perm) {
+    if (perm !== 'granted') { show('denied'); throw new Error('permission ' + perm); }
+    return navigator.serviceWorker.register('/sw.js');
+  }).then(function (reg) {
+    return navigator.serviceWorker.ready.then(function () { return reg; });
+  }).then(function (reg) {
+    if (!firebase.apps.length) firebase.initializeApp(FB);
+    return firebase.messaging().getToken({ serviceWorkerRegistration: reg });
+  }).then(function (token) {
+    if (!token) throw new Error('no token');
+    btn.textContent = '켜졌어요! 기록장으로 가요';
+    // 토큰을 들고 기록장으로 → 구글 서버가 로그인한 사람 이름으로 저장하고 시험 알림을 보냄(src/Code.gs doGet)
+    location.replace(entry + '?fcm=' + encodeURIComponent(token));
+  }).catch(function (err) {
+    btn.disabled = false; btn.textContent = '알림 받기';
+    if (!/permission/.test(String(err && err.message))) show('fail');
+    $('msg').textContent = String((err && (err.code || err.message)) || err);
+  });
+};
+</script>
+</body>
+</html>

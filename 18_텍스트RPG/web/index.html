@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>잿불</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css?v=96">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0c0a09">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="잿불">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<canvas id="emberCanvas" aria-hidden="true"></canvas>
+<div id="bang"></div>
+<div id="spotToast" class="hidden"></div>
+<div id="bossBan" class="hidden"><div class="bt"></div><div class="bn"></div></div>
+
+<main id="title" class="screen">
+  <div class="title-head">
+    <div class="logo">잿불</div>
+    <div class="title-div" aria-hidden="true"></div>
+    <div class="sub">죽어도 다시 일어나는 이야기</div>
+  </div>
+  <div class="title-art" aria-hidden="true">
+    <img src="img/bg-lobby.png?v=95" alt="" draggable="false">
+  </div>
+  <div class="title-btns">
+    <button id="btnContinue" class="primary">시작하기</button>
+    <button id="btnNew" class="ghost hidden">새로 시작</button>
+  </div>
+</main>
+
+<div id="tip" class="hidden"></div>
+<div id="counterBox"><button id="counterBtn"><span class="key">Space</span>받아치기<small>황금 구간에 맞춰 눌러라 · 왕복 1회</small><span class="cbar"><i class="czone" id="czone"></i><b class="cneedle" id="cneedle"></b></span></button></div>
+
+<main id="intro" class="screen hidden">
+  <div id="introText" class="intro-body"></div>
+  <button id="introNext" class="primary intro-btn">다음</button>
+</main>
+
+<main id="death" class="screen hidden">
+  <div id="deathBody" class="death-body"></div>
+  <button id="deathNext" class="primary"></button>
+</main>
+
+<main id="naming" class="screen hidden">
+  <div id="raceBox" class="naming-sec"></div>
+  <div id="nameAsk" class="sec-title">기억나는 이름이 있는가?</div>
+  <div class="name-row">
+    <input id="nameInput" maxlength="8" placeholder="비워 두면 '무명'으로 시작" autocomplete="off">
+    <button id="nameRand" type="button" class="name-rand">🎲 다른 이름</button>
+  </div>
+  <button id="nameOk" class="primary">들판으로 나선다</button>
+  <div class="hint naming-hint">들판의 모닥불에서 여정이 시작된다.</div>
+</main>
+
+<main id="game" class="screen hidden">
+  <div class="panel me">
+    <div id="poisonFx" class="poison-fx" aria-hidden="true"></div>
+    <div class="me-head">
+      <div class="me-id"><b id="lv">Lv.1</b></div>
+      <div class="me-right">
+        <div id="stchips"></div>
+        <span id="goldChip" class="gold-chip townonly">💰 0G</span>
+        <span id="rp" class="rp-chip"></span>
+        <button id="setTopBtn" data-v="set" class="ico-btn townonly" title="설정" aria-label="설정">⚙</button>
+      </div>
+    </div>
+    <div class="me-meter">
+      <div class="row meter-row"><span class="mlab">체력</span><small id="hptxt"></small></div>
+      <div class="bar" id="hpbar"><i></i><b id="hpsh"></b></div>
+    </div>
+    <div class="me-meter exp-meter">
+      <div class="row meter-row"><span class="mlab">경험치</span><small id="exptxt"></small></div>
+      <div class="bar" id="expbar"><i></i></div>
+    </div>
+    <div class="fieldonly mon-old"><div class="row"><small id="mtxt"></small></div><div class="bar" id="mbar"><i></i></div></div>
+    <div class="fieldonly gline"><div class="row"><small id="gtxt"></small></div><div class="bar gauge" id="gbar"><i></i></div></div>
+    <div class="me-stats" id="stats"></div>
+    <div id="runeChips"></div>
+  </div>
+
+  <div class="townbanner">
+    <div class="tb-txt">
+      <div class="tt">들판의 모닥불</div>
+      <div class="ts" id="townSub">불씨가 아직 꺼지지 않았다</div>
+    </div>
+  </div>
+
+  <div class="goal" id="goal"><div id="goalTxt"></div><div class="bar hidden" id="goalBar"><i></i></div></div>
+
+  <div class="tmenu">
+    <button class="main" data-v="ground">⚔ 사냥터로</button>
+    <div id="townInfo" class="town-info"></div>
+    <button id="innBtn" class="camp-act">🔥 불 앞에서 푹 쉰다</button>
+    <button id="streetBtn" class="camp-act">🛌 맨땅에서 쪽잠을 잔다</button>
+    <button id="priestBtn" class="camp-act">🍀 약초로 상처를 다스린다</button>
+    <button id="sellBtn" class="camp-act">🏪 행상인에게 판다</button>
+    <button id="retireBtn" class="camp-act">🏁 은퇴한다</button>
+    <div id="retireInfo" class="hint hidden"></div>
+    <button data-v="status" class="sub">📜 상태·장비</button>
+    <button data-v="soul" class="sub" id="soulBtn">✨ 영혼 강화</button>
+    <button data-v="grave" class="extra sub">🪦 묘비</button>
+    <button data-v="ach" class="extra sub">🏆 업적</button>
+  </div>
+  <button class="tback" id="tBack">← 모닥불로</button>
+  <div class="panel hidden" id="deathCard" style="border-color:rgba(181,71,58,.45);margin-top:10px"></div>
+
+  <div class="scene fieldonly" id="scene"><b id="sceneName"></b><p id="sceneAmb"></p></div>
+
+  <div class="panel fieldonly" id="explore"><div class="row"><small id="extxt"></small><button id="exfound" class="exbtn"></button></div><div class="bar" id="exbar"><i></i><span id="exmk"></span></div><div id="exExtras" class="ex-extras"></div><div id="exlist" class="hidden"></div></div>
+  <div class="panel fieldonly hidden" id="moveon"></div>
+  <div id="swapNote" class="swapnote hidden" aria-live="polite"></div>
+  <div class="panel fieldonly" id="enemy"><div id="stage"><div class="unit" id="u0"><div id="eico"></div><div class="nm" id="u0nm"></div><div class="bar" id="ebar"><i></i></div><div class="hpn"><b id="u0hp"></b></div><div class="bar egauge" id="egbar"><i></i></div></div><div id="pack"></div></div><div class="einfo"><div class="row"><b id="ename"></b><small id="etxt" hidden></small></div><div id="eint"></div></div></div>
+  <div id="autoDock" class="fieldonly auto-dock hidden">
+    <div class="ink-icons">
+      <button type="button" class="ink-btn" data-st="atk" title="공격 태세 (공격력·치명↑)"><img src="img/stance-atk.png?v=95" alt="" draggable="false"><span>공격</span></button>
+      <button type="button" class="ink-btn" data-st="bal" title="균형 태세 (경험치·전리품↑)"><img src="img/stance-bal.png?v=95" alt="" draggable="false"><span>균형</span></button>
+      <button type="button" class="ink-btn" data-st="def" title="수비 태세 (피해 감소·방어↑)"><img src="img/stance-def.png?v=95" alt="" draggable="false"><span>수비</span></button>
+      <button id="emberBtn" type="button" class="ink-btn ult cool" disabled title="필살 일격 (Q)"><img src="img/stance-ult.png?v=95" alt="" draggable="false"><span>필살</span><small id="emberSub">0%</small></button>
+    </div>
+    <div class="dock-sub">
+      <button id="shieldBtn" type="button" class="dock-btn shield cool hidden" disabled><i class="fill" id="shieldFill"></i><span class="dt" id="shieldTxt">🛡 긴급 방벽</span><small id="shieldSub">W</small></button>
+      <button id="stanceBtn" type="button" class="dock-btn stance hidden"><span class="dt" id="stanceTxt"></span><small id="stanceSub"></small></button>
+    </div>
+  </div>
+  <div class="panel fieldonly" id="log"></div>
+  <div class="panel fieldonly hidden" id="after"></div>
+  <div class="grounds hidden" id="acts"></div>
+  <div class="row field-ctrl">
+    <button id="modeBtn" type="button"></button>
+    <small id="modeHint" class="mode-hint"></small>
+  </div>
+  <div class="row field-leave"><button id="leaveBtn">모닥불로 돌아간다</button></div>
+
+  <details id="dGround"><summary>사냥터 고르기 — <span id="curGround"></span></summary>
+    <div class="hint" id="groundHint"></div>
+    <div class="grounds" id="grounds" style="margin-top:10px"></div>
+  </details>
+  <details id="dEquip" class="fieldonly"><summary>장비 (죽으면 하나만 물려줄 수 있다)</summary>
+    <div class="panel" id="equipBox" style="margin-top:10px"></div>
+  </details>
+  <details id="dShop"><summary>영혼 강화</summary>
+    <div id="shopBox" class="panel" style="margin-top:10px">
+      <div class="hint" id="shopZero" style="color:var(--accent);margin:0 0 8px"></div>
+      <div style="color:var(--dim);font-size:13px;margin-bottom:10px" id="shopInfo"></div>
+      <div class="shop" id="shop"></div>
+    </div>
+  </details>
+  <details id="dGrave" class="extra"><summary id="graveSum">묘비</summary>
+    <div id="graveBox" class="panel" style="margin-top:10px"></div>
+  </details>
+  <details id="dAch" class="extra"><summary>업적</summary>
+    <div id="achBox" class="panel" style="margin-top:10px"></div>
+  </details>
+
+  <details id="dSet"><summary>설정</summary>
+    <div class="panel" style="margin-top:10px">
+      <div class="row"><span>배경음</span><b id="bgmPct">65%</b></div>
+      <input type="range" id="bgmRange" min="0" max="100" step="5" value="65" style="width:100%;margin-top:8px">
+      <div class="row" style="margin-top:14px"><span>효과음</span><b id="sfxPct">50%</b></div>
+      <input type="range" id="sfxRange" min="0" max="100" step="5" value="50" style="width:100%;margin-top:8px">
+    </div>
+    <div class="panel" style="margin-top:10px">
+      <div>물러날 체력 — 체력이 <b id="stopPct"></b> 미만이면 모닥불로 물러나 쉬었다가 같은 사냥터로 돌아옵니다</div>
+      <input type="range" id="stopRange" min="10" max="90" step="5" style="width:100%;margin-top:12px">
+      <button id="stopBtn" style="width:100%;margin-top:10px;text-align:center"></button>
+      <small style="display:block;color:var(--dim);margin-top:8px">기본 켬·30%. 끄면 체력이 바닥나도 끝까지 싸웁니다(죽을 수 있음). 모닥불에서만 바꿉니다</small>
+    </div>
+    <div class="panel" style="margin-top:10px">
+      <button id="copyRec" style="width:100%;text-align:center">내 기록 복사 (시험 참가자용)</button>
+      <textarea id="recBox" class="hidden" readonly rows="9"></textarea>
+    </div>
+  </details>
+
+  <div class="foot extra"><button id="reset">처음부터 완전 초기화</button></div>
+</main>
+
+<div id="away" class="modal hidden"><div class="panel"><b id="awayTitle"></b><div id="awayBody"></div><button id="awayOk" class="primary">확인</button></div></div>
+<div id="runeModal" class="modal hidden"><div class="panel"><b id="runeTitle">🔥 잿불 각인 선택</b><div id="runeSub" class="dim" style="font-size:13px;margin-bottom:10px">이번 생에 새길 힘을 고른다 (최대 4개 · 죽으면 초기화)</div><div id="runeBody"></div><button id="runeSkip" class="ghost" style="width:100%;margin-top:10px">받지 않기 (칸을 비워 둔다)</button><button id="runeClose" class="ghost" style="width:100%;margin-top:6px">나중에 고르기</button></div></div>
+<div id="gearModal" class="modal hidden"><div class="panel"><b>⚖ 장비 고르기</b><div id="gearSub" class="dim" style="font-size:13px;margin-bottom:10px"></div><div id="gearBody"></div></div></div>
+<div id="encModal" class="modal hidden"><div class="panel"><b id="encTitle"></b><div id="encBody"></div><button id="encClose" class="hidden primary">확인</button></div></div>
+<div id="oathModal" class="modal hidden"><div class="panel"><b>🔥 주인 격파 — 다음 발걸음</b><div id="oathBody"></div></div></div>
+<div id="confirmModal" class="modal hidden"><div class="panel confirm-panel"><b id="cfTitle"></b><div id="cfBody" class="cf-body"></div><div class="cf-btns"><button id="cfCancel" type="button" class="ghost">취소</button><button id="cfOk" type="button" class="primary">확인</button></div></div></div>
+<div class="soundrow"><button id="muteBtn">🔊 소리 켜짐</button></div>
+
+<script src="game.js?v=95"></script>
+<script src="icons.js?v=95"></script>
+<script src="audio.js?v=95"></script>
+<script src="share.js?v=95"></script>
+<script src="ui.js?v=95"></script>
+</body>
+</html>

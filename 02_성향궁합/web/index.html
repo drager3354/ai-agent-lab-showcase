@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DISC 테스트 · 밖에서의 나 vs 진짜 나 성향 분석</title>
+  <meta name="description" content="28개 질문으로 밖에서의 나와 진짜 나의 차이, 스트레스 반응까지 분석하고 친구·연인 최대 4명과 궁합도 비교해 보세요." />
+  <meta property="og:title" content="DISC 테스트 · 밖에서의 나 vs 진짜 나" />
+  <meta property="og:description" content="28개 질문으로 내 숨은 성향 차이를 확인하고, 친구 최대 4명과 궁합도 비교해 보세요." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://dragonia-disc-2611.web.app/" />
+  <meta property="og:image" content="https://dragonia-disc-2611.web.app/og-image.jpg?v=2" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="DISC 4축 행동 분석 · 밖에서의 나 vs 진짜 나" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="DISC 테스트 · 밖에서의 나 vs 진짜 나" />
+  <meta name="twitter:description" content="28개 질문으로 내 숨은 성향 차이를 확인하고, 친구 최대 4명과 궁합도 비교해 보세요." />
+  <meta name="twitter:image" content="https://dragonia-disc-2611.web.app/og-image.jpg?v=2" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./apple-touch-icon.png" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar" id="topBar">
+      <button type="button" class="brand-btn" id="brandHomeBtn" aria-label="DISC 테스트 처음으로">
+        <img class="brand-logo" src="./apple-touch-icon.png" alt="" width="28" height="28" aria-hidden="true" />
+        <span class="brand-name">DISC 테스트</span>
+      </button>
+      <div class="top-actions" id="topActions"></div>
+    </header>
+
+    <main id="appMain" class="main-wrap" aria-live="polite"></main>
+
+    <footer class="app-footer">
+      <p>윌리엄 마스턴의 4축 행동 이론을 바탕으로 자체 제작한 테스트입니다.<br>재미와 참고용으로 즐겨 주세요.</p>
+      <p class="footer-brand">by Dragonia</p>
+    </footer>
+  </div>
+
+  <!-- 결과 이미지 미리보기·저장·공유 모달 (카톡 인앱 브라우저 꾹 눌러 저장 지원) -->
+  <div class="modal-backdrop" id="imagePreviewModal" hidden role="dialog" aria-modal="true" aria-labelledby="imagePreviewTitle">
+    <div class="modal-card image-preview-modal">
+      <div class="modal-head">
+        <h2 id="imagePreviewTitle">결과 이미지 저장 · 공유</h2>
+        <button type="button" class="icon-close" id="closeImageModalBtn" aria-label="닫기">×</button>
+      </div>
+      <p class="preview-guide-note">이미지를 <strong>길게 눌러 저장·공유</strong>하거나 아래 저장 버튼을 눌러 카톡에 올려 보세요.</p>
+      <div class="preview-img-scroll">
+        <img id="previewCardImg" alt="DISC 결과 리포트 이미지" />
+      </div>
+      <div class="chip-grid chip-grid-2" style="margin-top:12px;">
+        <button type="button" class="btn btn-primary" id="downloadPreviewImgBtn">이미지 저장하기</button>
+        <button type="button" class="btn btn-outline" id="closeImageModalBtn2">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./firebase-config.js"></script>
+  <script src="./questions.js?v=3"></script>
+  <script src="./engine.js?v=5"></script>
+  <script src="./charts.js?v=4"></script>
+  <script src="./storage.js"></script>
+  <script src="./app.js?v=5"></script>
+</body>
+</html>

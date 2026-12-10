@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+
+<html lang="ko"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><title>결맵 GyeolMap</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-error": "#ffffff", "surface-container-high": "#dce9ff", "surface-bright": "#f8f9ff", "inverse-surface": "#213145", "surface": "#f8f9ff", "on-secondary-container": "#00476e", "on-tertiary": "#ffffff", "on-surface-variant": "#45474c", "secondary-fixed-dim": "#93ccff", "tertiary": "#330000", "on-secondary": "#ffffff", "surface-container-low": "#eff4ff", "error-container": "#ffdad6", "on-primary-fixed-variant": "#3c475a", "error": "#ba1a1a", "surface-dim": "#cbdbf5", "outline": "#75777d", "on-tertiary-fixed": "#410100", "on-surface": "#0b1c30", "on-primary": "#ffffff", "secondary-container": "#5bb8fe", "surface-container-highest": "#d3e4fe", "primary-fixed": "#d8e3fb", "on-error-container": "#93000a", "on-primary-fixed": "#111c2d", "surface-container": "#e5eeff", "secondary-fixed": "#cce5ff", "surface-container-lowest": "#ffffff", "on-primary-container": "#8590a6", "primary-container": "#1e293b", "primary": "#091426", "secondary": "#006398", "inverse-on-surface": "#eaf1ff", "on-tertiary-fixed-variant": "#8a1c10", "tertiary-container": "#5a0100", "surface-tint": "#545f73", "on-secondary-fixed-variant": "#004b73", "on-background": "#0b1c30", "on-secondary-fixed": "#001d31", "inverse-primary": "#bcc7de", "surface-variant": "#d3e4fe", "tertiary-fixed-dim": "#ffb4a8", "tertiary-fixed": "#ffdad4", "outline-variant": "#c5c6cd", "on-tertiary-container": "#ee6450", "background": "#f8f9ff", "primary-fixed-dim": "#bcc7de" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-xl": "1.75rem", "space-lg": "1.25rem", "space-sm": "0.5rem", "margin": "1rem", "space-xs": "0.25rem", "space-md": "0.875rem", "gutter": "0.75rem" }, "fontFamily": { "label-md": ["Hanken Grotesk", "Noto Sans KR", "sans-serif"], "label-lg": ["Hanken Grotesk", "Noto Sans KR", "sans-serif"], "body-md": ["Hanken Grotesk", "Noto Sans KR", "sans-serif"], "headline-lg-mobile": ["Hanken Grotesk", "Noto Sans KR", "sans-serif"], "body-lg": ["Hanken Grotesk", "Noto Sans KR", "sans-serif"], "label-sm": ["Hanken Grotesk", "Noto Sans KR", "sans-serif"], "headline-md": ["Hanken Grotesk", "Noto Sans KR", "sans-serif"], "headline-lg": ["Hanken Grotesk", "Noto Sans KR", "sans-serif"], "headline-sm": ["Hanken Grotesk", "Noto Sans KR", "sans-serif"], "body-sm": ["Hanken Grotesk", "Noto Sans KR", "sans-serif"] }, "fontSize": { "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "600" }], "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "-0.005em", "fontWeight": "600" }], "body-md": ["14px", { "lineHeight": "22px", "letterSpacing": "-0.005em", "fontWeight": "400" }], "headline-lg-mobile": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-lg": ["16px", { "lineHeight": "25px", "letterSpacing": "-0.01em", "fontWeight": "400" }], "label-sm": ["11px", { "lineHeight": "15px", "letterSpacing": "0.02em", "fontWeight": "500" }], "headline-md": ["19px", { "lineHeight": "26px", "letterSpacing": "-0.015em", "fontWeight": "600" }], "headline-lg": ["26px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "headline-sm": ["17px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "body-sm": ["13px", { "lineHeight": "19px", "letterSpacing": "0em", "fontWeight": "400" }] } } } };</script><style>@layer base{html,body{width:100%;margin:0;padding:0;background-color:#f8f9ff;}body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface antialiased flex flex-col min-h-screen"><div class="mx-auto w-full max-w-[440px] flex flex-col min-h-screen relative bg-surface"><header class="fixed top-0 w-full max-w-[440px] z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.03)] pt-safe"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="grid grid-cols-2 gap-1 w-5 h-5 p-0.5 items-center justify-center"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span><span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span><span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span></div><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight font-bold">결맵</span></div><div class="flex items-center gap-space-sm"><button class="h-9 px-space-md rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm flex items-center gap-space-xs transition-colors"><span class="material-symbols-outlined text-[16px] text-secondary">content_copy</span><span>내 코드 복사 · K7M2P9</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full px-margin pt-16 pb-24 bg-surface min-h-screen"><div class="flex flex-col w-full gap-space-lg pb-6">
+<!-- 1. Hero Result Summary Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span>통합 행동 프로파일 · 코드 6-5-1-4</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline">정밀 리포트</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-baseline gap-2">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface tracking-tight font-bold">
+          판 키우는 추진가
+        </h1>
+<span class="font-headline-sm text-headline-sm text-secondary font-bold">(DI)</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+        목표를 향해 거침없이 판을 벌리고 사람들의 참여를 이끌어내는 유형입니다. 빠른 결단과 높은 추진력으로 변화를 주도합니다.
+      </p>
+</div>
+<!-- 4-Axis Badge Chips -->
+<div class="grid grid-cols-2 gap-2 pt-1">
+<!-- D Axis -->
+<div class="flex items-center justify-between p-2.5 rounded-lg bg-tertiary-fixed/30">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-tertiary-container text-on-tertiary font-label-md text-label-md flex items-center justify-center font-bold">D</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">추진성</span>
+<span class="text-[10px] text-on-surface-variant leading-tight">주도적 결단</span>
+</div>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-tertiary-container font-bold">6</span>
+</div>
+<!-- I Axis -->
+<div class="flex items-center justify-between p-2.5 rounded-lg bg-surface-container">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-secondary text-on-secondary font-label-md text-label-md flex items-center justify-center font-bold">I</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">교감성</span>
+<span class="text-[10px] text-on-surface-variant leading-tight">대외적 영향력</span>
+</div>
+</div>
+<span class="font-headline-sm text-headline-sm text-secondary font-bold">5</span>
+</div>
+<!-- S Axis -->
+<div class="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-low">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-surface-variant text-on-surface font-label-md text-label-md flex items-center justify-center font-bold">S</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">안정성</span>
+<span class="text-[10px] text-on-surface-variant leading-tight">가변형 적응</span>
+</div>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface-variant font-bold">1</span>
+</div>
+<!-- C Axis -->
+<div class="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-high/40">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center font-bold">C</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">기준성</span>
+<span class="text-[10px] text-on-surface-variant leading-tight">균형적 분석</span>
+</div>
+</div>
+<span class="font-headline-sm text-headline-sm text-primary font-bold">4</span>
+</div>
+</div>
+</section>
+<!-- 2. 3-Profile Mini Graph Row Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">3대 프로파일 한눈에 보기</h2>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-secondary font-medium">다면 측정</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">환경과 맥락에 따라 유동적으로 작동하는 3가지 행동 양식</p>
+</div>
+<!-- 3 Columns Matrix -->
+<div class="grid grid-cols-3 gap-2 pt-1">
+<!-- Col 1: Public -->
+<div class="flex flex-col items-center bg-surface-container-low rounded-lg p-2.5 gap-2">
+<div class="flex flex-col items-center text-center">
+<span class="font-label-md text-label-md text-secondary font-bold">공적 자아</span>
+<span class="text-[10px] text-outline">사회/직무 환경</span>
+</div>
+<!-- Mini SVG Chart: 7 to 1 (h=110, w=84) -->
+<svg aria-hidden="true" class="w-full h-28 overflow-visible" viewbox="0 0 90 120">
+<!-- Background score bands -->
+<line stroke="#cbd5e1" stroke-dasharray="2,2" stroke-width="0.8" x1="8" x2="82" y1="18" y2="18"></line>
+<line stroke="#ea580c" stroke-dasharray="2,2" stroke-width="1.2" x1="8" x2="82" y1="62" y2="62"></line>
+<line stroke="#cbd5e1" stroke-dasharray="2,2" stroke-width="0.8" x1="8" x2="82" y1="106" y2="106"></line>
+<!-- Axis scale label 4 guide -->
+<text fill="#ea580c" font-family="Hanken Grotesk, sans-serif" font-size="7" font-weight="600" x="86" y="65">4</text>
+<!-- Polyline: D:7(y=18), I:6(y=32.6), S:1(y=106), C:3(y=76.6) -->
+<!-- x-coordinates: D=16, I=36, S=56, C=76 -->
+<polyline fill="none" points="16,18 36,32.6 56,106 76,76.6" stroke="#006398" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></polyline>
+<!-- Nodes -->
+<circle cx="16" cy="18" fill="#ffffff" r="3.2" stroke="#006398" stroke-width="2"></circle>
+<text fill="#006398" font-size="7.5" font-weight="bold" text-anchor="middle" x="16" y="12">7</text>
+<circle cx="36" cy="32.6" fill="#ffffff" r="3.2" stroke="#006398" stroke-width="2"></circle>
+<text fill="#006398" font-size="7.5" font-weight="bold" text-anchor="middle" x="36" y="27">6</text>
+<circle cx="56" cy="106" fill="#ffffff" r="3.2" stroke="#006398" stroke-width="2"></circle>
+<text fill="#006398" font-size="7.5" font-weight="bold" text-anchor="middle" x="56" y="117">1</text>
+<circle cx="76" cy="76.6" fill="#ffffff" r="3.2" stroke="#006398" stroke-width="2"></circle>
+<text fill="#006398" font-size="7.5" font-weight="bold" text-anchor="middle" x="76" y="89">3</text>
+</svg>
+<div class="flex justify-between w-full px-0.5 pt-1 text-[10px] font-semibold text-on-surface-variant">
+<span>D</span><span>I</span><span>S</span><span>C</span>
+</div>
+</div>
+<!-- Col 2: Private -->
+<div class="flex flex-col items-center bg-surface-container rounded-lg p-2.5 gap-2">
+<div class="flex flex-col items-center text-center">
+<span class="font-label-md text-label-md text-primary font-bold">사적 자아</span>
+<span class="text-[10px] text-outline">편안/소진 국면</span>
+</div>
+<!-- Mini SVG Chart: D:5, I:4, S:2, C:5 -->
+<svg aria-hidden="true" class="w-full h-28 overflow-visible" viewbox="0 0 90 120">
+<line stroke="#cbd5e1" stroke-dasharray="2,2" stroke-width="0.8" x1="8" x2="82" y1="18" y2="18"></line>
+<line stroke="#ea580c" stroke-dasharray="2,2" stroke-width="1.2" x1="8" x2="82" y1="62" y2="62"></line>
+<line stroke="#cbd5e1" stroke-dasharray="2,2" stroke-width="0.8" x1="8" x2="82" y1="106" y2="106"></line>
+<text fill="#ea580c" font-family="Hanken Grotesk, sans-serif" font-size="7" font-weight="600" x="86" y="65">4</text>
+<!-- D:5(y=47.3), I:4(y=62), S:2(y=91.3), C:5(y=47.3) -->
+<polyline fill="none" points="16,47.3 36,62 56,91.3 76,47.3" stroke="#1e293b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></polyline>
+<circle cx="16" cy="47.3" fill="#1e293b" r="3.2"></circle>
+<text fill="#1e293b" font-size="7.5" font-weight="bold" text-anchor="middle" x="16" y="41">5</text>
+<circle cx="36" cy="62" fill="#1e293b" r="3.2"></circle>
+<text fill="#1e293b" font-size="7.5" font-weight="bold" text-anchor="middle" x="36" y="56">4</text>
+<circle cx="56" cy="91.3" fill="#1e293b" r="3.2"></circle>
+<text fill="#1e293b" font-size="7.5" font-weight="bold" text-anchor="middle" x="56" y="103">2</text>
+<circle cx="76" cy="47.3" fill="#1e293b" r="3.2"></circle>
+<text fill="#1e293b" font-size="7.5" font-weight="bold" text-anchor="middle" x="76" y="41">5</text>
+</svg>
+<div class="flex justify-between w-full px-0.5 pt-1 text-[10px] font-semibold text-on-surface-variant">
+<span>D</span><span>I</span><span>S</span><span>C</span>
+</div>
+</div>
+<!-- Col 3: Integrated -->
+<div class="flex flex-col items-center bg-surface-container-high/30 rounded-lg p-2.5 gap-2">
+<div class="flex flex-col items-center text-center">
+<span class="font-label-md text-label-md text-on-surface font-bold">통합 유형</span>
+<span class="text-[10px] text-outline">총체적 기본 결</span>
+</div>
+<!-- Mini SVG Chart: D:6, I:5, S:1, C:4 -->
+<svg aria-hidden="true" class="w-full h-28 overflow-visible" viewbox="0 0 90 120">
+<line stroke="#cbd5e1" stroke-dasharray="2,2" stroke-width="0.8" x1="8" x2="82" y1="18" y2="18"></line>
+<line stroke="#ea580c" stroke-dasharray="2,2" stroke-width="1.2" x1="8" x2="82" y1="62" y2="62"></line>
+<line stroke="#cbd5e1" stroke-dasharray="2,2" stroke-width="0.8" x1="8" x2="82" y1="106" y2="106"></line>
+<text fill="#ea580c" font-family="Hanken Grotesk, sans-serif" font-size="7" font-weight="600" x="86" y="65">4</text>
+<!-- D:6(y=32.6), I:5(y=47.3), S:1(y=106), C:4(y=62) -->
+<polyline fill="none" points="16,32.6 36,47.3 56,106 76,62" stroke="#00476e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></polyline>
+<rect fill="#00476e" height="6" rx="1.5" width="6" x="13" y="29.6"></rect>
+<text fill="#00476e" font-size="7.5" font-weight="bold" text-anchor="middle" x="16" y="24">6</text>
+<rect fill="#00476e" height="6" rx="1.5" width="6" x="33" y="44.3"></rect>
+<text fill="#00476e" font-size="7.5" font-weight="bold" text-anchor="middle" x="36" y="39">5</text>
+<rect fill="#00476e" height="6" rx="1.5" width="6" x="53" y="103"></rect>
+<text fill="#00476e" font-size="7.5" font-weight="bold" text-anchor="middle" x="56" y="117">1</text>
+<rect fill="#00476e" height="6" rx="1.5" width="6" x="73" y="59"></rect>
+<text fill="#00476e" font-size="7.5" font-weight="bold" text-anchor="middle" x="76" y="54">4</text>
+</svg>
+<div class="flex justify-between w-full px-0.5 pt-1 text-[10px] font-semibold text-on-surface-variant">
+<span>D</span><span>I</span><span>S</span><span>C</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Public vs Private Shift Overlay Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">공적 ↔ 사적 자아 이동</h2>
+<span class="material-symbols-outlined text-secondary text-[20px]">swap_horiz</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">페르소나와 내면의 간극 및 심리적 에너지 소모도</p>
+</div>
+<!-- Dual Overlay SVG Graph -->
+<div class="bg-surface-container-low rounded-lg p-3 pt-4 flex flex-col gap-2">
+<!-- Legend -->
+<div class="flex items-center justify-end gap-3 pb-1">
+<div class="flex items-center gap-1.5">
+<span class="w-3 h-0.5 bg-secondary border-dashed"></span>
+<span class="w-2 h-2 rounded-full border border-secondary bg-surface-container-lowest"></span>
+<span class="text-[11px] font-medium text-secondary">공적 자아</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-3 h-0.5 bg-primary"></span>
+<span class="w-2 h-2 rounded-[2px] bg-primary"></span>
+<span class="text-[11px] font-medium text-primary">사적 자아</span>
+</div>
+</div>
+<!-- Large Comparative Chart (Scale 1 to 7) -->
+<svg aria-label="공적 및 사적 자아 4축 비교 그래프" class="w-full h-44 overflow-visible" viewbox="0 0 320 160">
+<!-- Horizontal grid lines 1..7 -->
+<!-- Y mapping: 7->22, 6->41, 5->60, 4->79 (centerline), 3->98, 2->117, 1->136 -->
+<g stroke="#e2e8f0" stroke-width="0.7">
+<line x1="28" x2="304" y1="22" y2="22"></line>
+<line x1="28" x2="304" y1="41" y2="41"></line>
+<line x1="28" x2="304" y1="60" y2="60"></line>
+<line x1="28" x2="304" y1="98" y2="98"></line>
+<line x1="28" x2="304" y1="117" y2="117"></line>
+<line x1="28" x2="304" y1="136" y2="136"></line>
+</g>
+<!-- Score 4 Coral Centerline Reference -->
+<line stroke="#ea580c" stroke-dasharray="3,3" stroke-width="1.5" x1="28" x2="304" y1="79" y2="79"></line>
+<rect fill="#ffdad6" height="14" rx="3" width="22" x="2" y="72"></rect>
+<text fill="#ba1a1a" font-size="9" font-weight="700" text-anchor="middle" x="13" y="82">4.0</text>
+<text fill="#ea580c" font-size="8.5" font-weight="600" x="308" y="82">기준선</text>
+<!-- Y Axis Scale labels -->
+<text fill="#75777d" font-size="9" text-anchor="end" x="18" y="25">7</text>
+<text fill="#75777d" font-size="9" text-anchor="end" x="18" y="139">1</text>
+<!-- X positions: D=60, I=134, S=208, C=282 -->
+<!-- Vertical guide ticks -->
+<line stroke="#f1f5f9" stroke-width="1" x1="60" x2="60" y1="20" y2="140"></line>
+<line stroke="#f1f5f9" stroke-width="1" x1="134" x2="134" y1="20" y2="140"></line>
+<line stroke="#f1f5f9" stroke-width="1" x1="208" x2="208" y1="20" y2="140"></line>
+<line stroke="#f1f5f9" stroke-width="1" x1="282" x2="282" y1="20" y2="140"></line>
+<!-- 1. Public Curve (Sky Blue, Dashed): D:7(22), I:6(41), S:1(136), C:3(98) -->
+<polyline fill="none" points="60,22 134,41 208,136 282,98" stroke="#006398" stroke-dasharray="5,4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></polyline>
+<!-- Public Hollow Dots -->
+<circle cx="60" cy="22" fill="#ffffff" r="4.5" stroke="#006398" stroke-width="2.5"></circle>
+<circle cx="134" cy="41" fill="#ffffff" r="4.5" stroke="#006398" stroke-width="2.5"></circle>
+<circle cx="208" cy="136" fill="#ffffff" r="4.5" stroke="#006398" stroke-width="2.5"></circle>
+<circle cx="282" cy="98" fill="#ffffff" r="4.5" stroke="#006398" stroke-width="2.5"></circle>
+<!-- 2. Private Curve (Dark Slate/Navy, Solid): D:5(60), I:4(79), S:2(117), C:5(60) -->
+<polyline fill="none" points="60,60 134,79 208,117 282,60" stroke="#1e293b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></polyline>
+<!-- Private Filled Squares -->
+<rect fill="#1e293b" height="8" rx="1.5" width="8" x="56" y="56"></rect>
+<rect fill="#1e293b" height="8" rx="1.5" width="8" x="130" y="75"></rect>
+<rect fill="#1e293b" height="8" rx="1.5" width="8" x="204" y="113"></rect>
+<rect fill="#1e293b" height="8" rx="1.5" width="8" x="280" y="56"></rect>
+<!-- Shift Delta Badges in Chart -->
+<!-- Delta I (41 -> 79: -2) -->
+<path d="M 134,47 L 134,71" stroke="#006398" stroke-dasharray="2,2" stroke-width="1.2"></path>
+<text fill="#006398" font-size="8.5" font-weight="700" x="142" y="62">▼ 2</text>
+<!-- Delta C (98 -> 60: +2) -->
+<path d="M 282,92 L 282,68" stroke="#1e293b" stroke-dasharray="2,2" stroke-width="1.2"></path>
+<text fill="#1e293b" font-size="8.5" font-weight="700" x="290" y="82">▲ 2</text>
+<!-- Bottom X Labels -->
+<text fill="#0b1c30" font-size="10" font-weight="700" text-anchor="middle" x="60" y="154">추진 (D)</text>
+<text fill="#0b1c30" font-size="10" font-weight="700" text-anchor="middle" x="134" y="154">교감 (I)</text>
+<text fill="#0b1c30" font-size="10" font-weight="700" text-anchor="middle" x="208" y="154">안정 (S)</text>
+<text fill="#0b1c30" font-size="10" font-weight="700" text-anchor="middle" x="282" y="154">기준 (C)</text>
+</svg>
+</div>
+<!-- Transition Insight Chips -->
+<div class="flex flex-col gap-2 pt-1">
+<div class="flex items-center gap-2 p-2 rounded-lg bg-surface-container-low">
+<span class="w-1.5 h-6 rounded-full bg-secondary shrink-0"></span>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md text-on-surface font-bold">교감(I) 6 → 4</span>
+<span class="font-label-sm text-label-sm text-secondary font-medium">대외 사교 하강</span>
+</div>
+<span class="text-[11px] text-on-surface-variant truncate">공적 자리에선 외향적으로 몰입하나, 개인 시간에는 에너지 온/오프가 뚜렷합니다.</span>
+</div>
+</div>
+<div class="flex items-center gap-2 p-2 rounded-lg bg-surface-container-low">
+<span class="w-1.5 h-6 rounded-full bg-primary shrink-0"></span>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md text-on-surface font-bold">기준(C) 3 → 5</span>
+<span class="font-label-sm text-label-sm text-primary font-medium">내면 기준 상승</span>
+</div>
+<span class="text-[11px] text-on-surface-variant truncate">사회적으론 융통성을 발휘하지만, 사적 공간에선 본인만의 규칙과 정돈을 중시합니다.</span>
+</div>
+</div>
+<div class="flex items-center gap-2 p-2 rounded-lg bg-surface-container-low">
+<span class="w-1.5 h-6 rounded-full bg-outline-variant shrink-0"></span>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md text-on-surface font-bold">안정(S) 1 → 2</span>
+<span class="font-label-sm text-label-sm text-outline font-medium">역동 지향 유지</span>
+</div>
+<span class="text-[11px] text-on-surface-variant truncate">어느 환경에서도 정체된 루틴보다는 변화와 속도감을 추구합니다.</span>
+</div>
+</div>
+</div>
+<!-- Soft Amber Callout Box (Consulting Tip) -->
+<div class="rounded-xl p-3.5 bg-surface-container-high/60 flex flex-col gap-1.5">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-secondary text-[18px]">bolt</span>
+<h3 class="font-label-md text-label-md text-on-surface font-bold">에너지 소모 지수 : 5 / 10 (보통)</h3>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+        공적 자리에서 적극적으로 분위기를 주도하지만, 사적 영역으로 돌아오면 불필요한 사교를 줄이고 자신만의 원칙을 회복하려는 자연스러운 회복 탄력성을 지니고 있습니다. 무리한 연속 미팅 후에는 1시간의 독자적 정리 시간을 확보하세요.
+      </p>
+</div>
+</section>
+<!-- 4. Deep Analysis Structured Rows -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">행동 특성 상세 해석</h2>
+<span class="font-body-sm text-body-sm text-on-surface-variant">다면 심리 분석에 기초한 일상 워크스타일</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[20px]">psychology</span>
+</div>
+<div class="flex flex-col gap-2.5">
+<!-- Item 1: 핵심 강점 -->
+<div class="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span class="font-label-md text-label-md text-secondary font-bold">핵심 강점</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface leading-snug">
+          과감한 실행력과 사람의 동기를 자극하는 비전 제시. 복잡한 문제를 단순화하여 즉각 행동으로 옮깁니다.
+        </p>
+</div>
+<!-- Item 2: 주의할 맹점 -->
+<div class="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+<span class="font-label-md text-label-md text-error font-bold">주의할 맹점</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface leading-snug">
+          빠른 추진 속도로 인해 팀원들의 세부 점검 및 절차적 합의 과정을 간과하여 마찰이 생길 수 있습니다.
+        </p>
+</div>
+<!-- Item 3: 스트레스 반응 -->
+<div class="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+<span class="font-label-md text-label-md text-on-surface-variant font-bold">스트레스 반응</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface leading-snug">
+          실행이 지연되거나 관료적 통제, 무의미한 보고 절차가 반복될 때 급격한 피로와 냉소감을 표출합니다.
+        </p>
+</div>
+<!-- Item 4: 최적 환경 -->
+<div class="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span class="font-label-md text-label-md text-primary font-bold">최적 환경</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface leading-snug">
+          자율적 의사결정 권한이 주어지고, 가시적 성과를 빠른 사이클로 검증할 수 있는 수평적 조직 구조.
+        </p>
+</div>
+</div>
+</section>
+<!-- 5. Group Synergy Callout & Image Illustration Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">궁합 &amp; 케미 맛보기</h2>
+<span class="font-body-sm text-body-sm text-on-surface-variant">나와 상호보완되는 최고의 러닝메이트</span>
+</div>
+<span class="material-symbols-outlined text-secondary text-[20px]">handshake</span>
+</div>
+<div class="relative w-full h-36 rounded-lg overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Editorial modern workplace meeting with two colleagues reviewing an analytical document on a sleek oak table, calm natural light through large windows, soft navy and sky blue color tones, peaceful collaborative mood, realistic photographic quality" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCODQALr31fsy8u3-HCh_jqX88LQUbATEAqg9z60T9a3BUsESImZdR4A5HLlX4NY06tSZ97_XsfvjXboLypjR18zlqlyf5wpHEbBuok_M0IjiAM6cKuoPN7GZE2bpwmfIxcJOpHT-0XXqpZF6aGj-UfG8t40x9PG3XcMOHC7DGpMzSsVpAxCa-CewZsV3_hVcU1ui_RVMRWflN0Ad-xNs05sdwdARHBzEW6hi9o5QhXm0KTsYi4ue2oY3_2TAS4yj8"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/80 via-primary/20 to-transparent flex flex-col justify-end p-3">
+<span class="font-label-sm text-label-sm text-surface-variant font-medium">환상의 파트너 조합</span>
+<span class="font-headline-sm text-headline-sm text-on-primary font-bold">차분한 설계자 (SC 유형)</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+      추진가(DI)의 속도감에 꼼꼼한 디테일과 리스크 방어막을 얹어주는 <strong>SC 유형</strong>과 협업할 때 프로젝트 성공률이 2.4배 상승합니다.
+    </p>
+</section>
+<!-- 6. Sticky Bottom CTA & Action Section -->
+<section class="flex flex-col gap-space-sm pt-2">
+<!-- Primary CTA: Room create -->
+<button class="w-full h-12 rounded-xl bg-primary text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2 shadow-sm active:bg-inverse-surface transition-colors" id="btn-create-room" type="button">
+<span class="material-symbols-outlined text-[20px]">groups</span>
+<span>친구와 궁합 방 만들기 (최대 4명)</span>
+</button>
+<!-- Secondary Outline Action: Save Result -->
+<button class="w-full h-11 rounded-xl bg-surface-container-lowest text-on-surface font-label-lg text-label-lg flex items-center justify-center gap-1.5 shadow-sm active:bg-surface-container transition-colors" id="btn-save-image" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">download</span>
+<span>결과 이미지 리포트 저장</span>
+</button>
+<!-- Micro Disclaimer -->
+<p class="font-label-sm text-label-sm text-outline text-center pt-1">
+      4축 행동 이론 기반 자체 제작 진단 · 공식 DiSC®와 무관합니다
+    </p>
+</section>
+</div>
+<script>
+  (function() {
+    const copyBtn = document.querySelector('button:has(.material-symbols-outlined:contains("content_copy"))') || document.querySelector('button');
+    const roomBtn = document.getElementById('btn-create-room');
+    const saveBtn = document.getElementById('btn-save-image');
+
+    if (roomBtn) {
+      roomBtn.addEventListener('click', function() {
+        const originalContent = this.innerHTML;
+        this.innerHTML = '<span class="material-symbols-outlined text-[20px] animate-spin">sync</span><span>궁합 방 생성 중...</span>';
+        setTimeout(() => {
+          this.innerHTML = '<span class="material-symbols-outlined text-[20px]">check</span><span>방 코드 #K7M2P9 입장 준비 완료!</span>';
+          setTimeout(() => {
+            this.innerHTML = originalContent;
+          }, 2400);
+        }, 700);
+      });
+    }
+
+    if (saveBtn) {
+      saveBtn.addEventListener('click', function() {
+        const originalHtml = this.innerHTML;
+        this.innerHTML = '<span class="material-symbols-outlined text-[18px] text-secondary">check_circle</span><span>고해상도 이미지 다운로드 완료</span>';
+        setTimeout(() => {
+          this.innerHTML = originalHtml;
+        }, 2000);
+      });
+    }
+  })();
+</script></main><nav class="fixed bottom-0 w-full max-w-[440px] z-50 pb-safe bg-surface/85 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.04)]" data-active-classes="text-primary font-bold"><div class="flex justify-around items-center h-16 px-space-xs"><a aria-current="page" class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] transition-colors text-primary font-bold" data-path="dossier-overview" href="#"><span class="material-symbols-outlined text-[22px]">analytics</span><span class="font-label-sm text-label-sm mt-0.5">진단서</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant transition-colors" data-path="axis-analysis" href="#"><span class="material-symbols-outlined text-[22px]">grid_view</span><span class="font-label-sm text-label-sm mt-0.5">4축분석</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant transition-colors" data-path="collaboration-matrix" href="#"><span class="material-symbols-outlined text-[22px]">diversity_3</span><span class="font-label-sm text-label-sm mt-0.5">상성맵</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant transition-colors" data-path="action-guide" href="#"><span class="material-symbols-outlined text-[22px]">menu_book</span><span class="font-label-sm text-label-sm mt-0.5">가이드</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant transition-colors" data-path="profile-settings" href="#"><span class="material-symbols-outlined text-[22px]">manage_accounts</span><span class="font-label-sm text-label-sm mt-0.5">내정보</span></a></div></nav></div></body></html>

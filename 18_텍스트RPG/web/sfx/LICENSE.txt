@@ -1,0 +1,5 @@
+Slime sound effects (slime-hit-1.mp3, slime-hit-2.mp3, slime-hit-3.mp3, slime-hurt.mp3, slime-kill.mp3)
+Source: "40 CC0 water / splash / slime SFX" by rubberduck (OpenGameArt.org)
+URL: https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+License: CC0 1.0 Universal (Public Domain Dedication)
+Edited with ffmpeg (trimmed leading silence, warm low-pass EQ, mono 64kbps MP3).

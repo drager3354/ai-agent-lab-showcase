@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAllowed() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/allowed_users/$(request.auth.token.email.lower()));
+    }
+
+    match /allowed_users/{email} {
+      allow get: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == email;
+      allow list, write: if false;
+    }
+
+    match /meta/{docId} {
+      allow read, write: if isAllowed();
+    }
+    match /plans/{docId} {
+      allow read, write: if isAllowed();
+    }
+    match /diaries/{docId} {
+      allow read, write: if isAllowed();
+    }
+    match /photos/{docId} {
+      allow read, write: if isAllowed();
+    }
+    match /photo_thumbs/{docId} {
+      allow read, write: if isAllowed();
+    }
+    match /photo_fulls/{docId} {
+      allow read, write: if isAllowed();
+    }
+    match /notes/{docId} {
+      allow read, write: if isAllowed();
+    }
+    match /annivs/{docId} {
+      allow read, write: if isAllowed();
+    }
+    match /closet/{docId} {
+      allow read, write: if isAllowed();
+    }
+    match /outfits/{docId} {
+      allow read, write: if isAllowed();
+    }
+    match /push_queue/{docId} {
+      allow read, write: if isAllowed();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

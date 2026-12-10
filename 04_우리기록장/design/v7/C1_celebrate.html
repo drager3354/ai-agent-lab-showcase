@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>우리 기록장 - 생일 카운트다운 및 축하 팝업</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            appBg: '#f8f9ff',
+            cardBg: '#ffffff',
+            tealAccent: '#2f6f73',
+            tealLight: '#eff7f7',
+            creamBg: '#fdfbf4',
+            creamBorder: '#f3ece0',
+            textMain: '#1e242b',
+            textSub: '#58626e',
+            textMuted: '#8b95a1',
+            lineBorder: '#eef1f6',
+          },
+          boxShadow: {
+            'soft': '0 4px 16px -2px rgba(31, 38, 135, 0.05), 0 2px 6px -1px rgba(0, 0, 0, 0.02)',
+            'modal': '0 20px 40px -8px rgba(20, 32, 45, 0.18), 0 8px 16px -4px rgba(0, 0, 0, 0.08)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Pretendard', sans-serif;
+      background-color: #eef2f8;
+      color: #1e242b;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-rounded {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    /* Typography strict constraints: 22 / 17 / 15 / 13 / 11 px */
+    .t-22 { font-size: 22px; line-height: 1.35; letter-spacing: -0.02em; }
+    .t-17 { font-size: 17px; line-height: 1.4; letter-spacing: -0.015em; }
+    .t-15 { font-size: 15px; line-height: 1.45; letter-spacing: -0.01em; }
+    .t-13 { font-size: 13px; line-height: 1.4; letter-spacing: -0.005em; }
+    .t-11 { font-size: 11px; line-height: 1.35; }
+    
+    .phone-container {
+      width: 390px;
+      height: 844px;
+      position: relative;
+      border-radius: 44px;
+      box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(0,0,0,0.06);
+      background-color: #f8f9ff;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Confetti shapes */
+    .confetti-piece {
+      position: absolute;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-10 px-4 flex flex-col items-center justify-center">
+
+  <!-- Header on Showcase Canvas -->
+  <div class="mb-8 text-center">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 border border-slate-200/80 shadow-sm mb-3">
+      <span class="w-2 h-2 rounded-full bg-[#2f6f73]"></span>
+      <span class="text-xs font-medium text-slate-600">우리 기록장 · 이벤트 상태 시안</span>
+    </div>
+    <h1 class="text-2xl font-bold text-slate-800 tracking-tight">보미 생일 카운트다운(D-2) & 당일 축하 팝업</h1>
+    <p class="text-sm text-slate-500 mt-1">토스 & 당근 스타일의 단정하고 포근한 미니멀 기념일 알림 화면</p>
+  </div>
+
+  <!-- Dual Phone Frames Grid -->
+  <div class="flex flex-wrap items-center justify-center gap-10">
+
+    <!-- ==================== FRAME 1: D-2 카운트다운 ==================== -->
+    <div class="flex flex-col items-center">
+      <div class="text-xs font-semibold text-slate-500 mb-3 px-3 py-1 bg-white/90 rounded-full shadow-sm border border-slate-200">
+        [Frame 1] D-2 카운트다운 배너 (2일 전)
+      </div>
+
+      <div class="phone-container">
+        <!-- iOS Status Bar -->
+        <div class="pt-3 px-7 pb-2 flex justify-between items-center select-none text-xs font-semibold text-slate-800">
+          <span>9:41</span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] tracking-tighter">LTE</span>
+            <div class="w-5 h-2.5 border border-slate-700 rounded-sm p-0.5 flex items-center">
+              <div class="h-full w-3.5 bg-slate-800 rounded-2xs"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top App Bar -->
+        <header class="h-14 px-5 flex items-center justify-between border-b border-transparent">
+          <div class="flex items-center gap-2.5">
+            <!-- 64x40 Logo Placeholder Box -->
+            <div class="w-16 h-10 rounded-xl bg-white border border-slate-200/90 shadow-sm flex items-center justify-center px-1">
+              <span class="t-11 font-medium text-[#2f6f73] tracking-tighter">로고 그림</span>
+            </div>
+            <div>
+              <h2 class="t-17 font-bold text-textMain tracking-tight">우리 기록장</h2>
+              <p class="t-11 text-textMuted font-medium leading-none mt-0.5">지니 & 보미</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 text-slate-600">
+            <button class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-slate-100 transition-colors" aria-label="알림">
+              <span class="material-symbols-rounded text-[22px]">notifications</span>
+            </button>
+            <button class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-slate-100 transition-colors" aria-label="설정">
+              <span class="material-symbols-rounded text-[22px]">bookmark</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Scrollable Content -->
+        <main class="flex-1 overflow-y-auto px-5 pt-3 pb-8 space-y-4">
+
+          <!-- NEW Countdown Banner Card (Height ~88px, 16px radius, Soft warm cream, D-2) -->
+          <div class="w-full bg-[#fcf9f2] border border-[#f2eadc] rounded-[16px] p-3.5 shadow-soft flex flex-col justify-between cursor-pointer hover:border-[#e5dcce] transition-all" style="min-height: 92px;">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <!-- 48px circle with outlined birthday cake icon -->
+                <div class="w-12 h-12 rounded-full bg-white border border-[#ece3d3] flex items-center justify-center text-[#2f6f73] shadow-sm flex-shrink-0">
+                  <span class="material-symbols-rounded text-[24px]">cake</span>
+                </div>
+                <div>
+                  <h3 class="t-17 font-bold text-textMain tracking-tight">보미 생일까지</h3>
+                  <p class="t-13 text-textSub mt-0.5">2월 27일 (토)</p>
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0 pl-2">
+                <span class="t-22 font-extrabold text-[#2f6f73]">D-2</span>
+              </div>
+            </div>
+
+            <!-- 3-step progress dots -->
+            <div class="mt-2.5 pt-2 border-t border-[#f0e7d8]/80 flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <!-- Step 1 (Filled) -->
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#2f6f73]"></span>
+                  <span class="t-11 font-semibold text-[#2f6f73]">3일 전</span>
+                </div>
+                <span class="text-slate-300 text-[10px]">·</span>
+                <!-- Step 2 (Filled - Current) -->
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#2f6f73] ring-2 ring-[#2f6f73]/20"></span>
+                  <span class="t-11 font-semibold text-[#2f6f73]">2일 전</span>
+                </div>
+                <span class="text-slate-300 text-[10px]">·</span>
+                <!-- Step 3 (Unfilled) -->
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-slate-300"></span>
+                  <span class="t-11 text-textMuted">1일 전</span>
+                </div>
+              </div>
+              <span class="t-11 font-medium text-[#2f6f73] flex items-center">
+                선물 준비 중
+                <span class="material-symbols-rounded text-[14px] ml-0.5">chevron_right</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Section: 다가오는 기념일 (2 rows) -->
+          <div class="bg-cardBg rounded-[16px] p-4 shadow-soft border border-lineBorder/70">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-rounded text-[#2f6f73] text-[18px]">calendar_today</span>
+                <span class="t-15 font-bold text-textMain">다가오는 기념일</span>
+              </div>
+              <span class="t-13 text-textMuted font-medium hover:text-textSub cursor-pointer">관리</span>
+            </div>
+
+            <div class="space-y-2.5">
+              <!-- Row 1: 1000일 -->
+              <div class="flex items-center justify-between py-1.5 px-2 rounded-xl hover:bg-slate-50 transition-colors">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-[#eff4ff] flex items-center justify-center text-[#2f6f73]">
+                    <span class="material-symbols-rounded text-[20px]">flag</span>
+                  </div>
+                  <div>
+                    <p class="t-15 font-semibold text-textMain">만난 지 1000일</p>
+                    <p class="t-13 text-textMuted">10월 18일</p>
+                  </div>
+                </div>
+                <span class="t-13 font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">D-2</span>
+              </div>
+
+              <div class="h-px bg-slate-100"></div>
+
+              <!-- Row 2: 3주년 -->
+              <div class="flex items-center justify-between py-1.5 px-2 rounded-xl hover:bg-slate-50 transition-colors">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-[#eef7f7] flex items-center justify-center text-[#2f6f73]">
+                    <span class="material-symbols-rounded text-[20px]">workspace_premium</span>
+                  </div>
+                  <div>
+                    <p class="t-15 font-semibold text-textMain">우리의 3주년</p>
+                    <p class="t-13 text-textMuted">11월 20일</p>
+                  </div>
+                </div>
+                <span class="t-13 font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">D-35</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: 다가오는 약속 (3 rows with 40px rounded date squares in sky-blue, lilac, pink) -->
+          <div class="bg-cardBg rounded-[16px] p-4 shadow-soft border border-lineBorder/70">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-rounded text-[#2f6f73] text-[18px]">event</span>
+                <span class="t-15 font-bold text-textMain">다가오는 약속</span>
+              </div>
+              <span class="t-13 text-textMuted font-medium hover:text-textSub cursor-pointer">전체보기</span>
+            </div>
+
+            <div class="space-y-3">
+              <!-- Plan Row 1 (Pastel Sky-Blue) -->
+              <div class="flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 transition-colors">
+                <div class="flex items-center gap-3">
+                  <!-- 40px Date square in Sky-Blue -->
+                  <div class="w-10 h-10 rounded-[12px] bg-[#e3f2fd] border border-[#d0e7fb] flex flex-col items-center justify-center flex-shrink-0 text-[#1976d2]">
+                    <span class="t-11 font-bold leading-none">SUN</span>
+                    <span class="t-15 font-extrabold leading-none mt-0.5">19</span>
+                  </div>
+                  <div>
+                    <p class="t-15 font-semibold text-textMain tracking-tight">망원동 한강 피크닉</p>
+                    <p class="t-13 text-textMuted">오후 2:00 · 망원한강공원</p>
+                  </div>
+                </div>
+                <span class="t-13 font-bold text-[#2f6f73] px-2 py-0.5 bg-[#eff7f7] rounded-md">D-3</span>
+              </div>
+
+              <!-- Plan Row 2 (Pastel Lilac) -->
+              <div class="flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 transition-colors">
+                <div class="flex items-center gap-3">
+                  <!-- 40px Date square in Lilac -->
+                  <div class="w-10 h-10 rounded-[12px] bg-[#f3e8ff] border border-[#ebd5fc] flex flex-col items-center justify-center flex-shrink-0 text-[#8b5cf6]">
+                    <span class="t-11 font-bold leading-none">FRI</span>
+                    <span class="t-15 font-extrabold leading-none mt-0.5">24</span>
+                  </div>
+                  <div>
+                    <p class="t-15 font-semibold text-textMain tracking-tight">을지로 LP바 & 저녁</p>
+                    <p class="t-13 text-textMuted">오후 7:00 · 을지로 3가</p>
+                  </div>
+                </div>
+                <span class="t-13 font-semibold text-slate-600 px-2 py-0.5 bg-slate-100 rounded-md">D-8</span>
+              </div>
+
+              <!-- Plan Row 3 (Pastel Pink) -->
+              <div class="flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 transition-colors">
+                <div class="flex items-center gap-3">
+                  <!-- 40px Date square in Pink -->
+                  <div class="w-10 h-10 rounded-[12px] bg-[#fce7f3] border border-[#fbcfe8] flex flex-col items-center justify-center flex-shrink-0 text-[#db2777]">
+                    <span class="t-11 font-bold leading-none">SAT</span>
+                    <span class="t-15 font-extrabold leading-none mt-0.5">27</span>
+                  </div>
+                  <div>
+                    <p class="t-15 font-semibold text-textMain tracking-tight">보미 생일 기념 브런치</p>
+                    <p class="t-13 text-textMuted">오전 11:30 · 한남동 카페</p>
+                  </div>
+                </div>
+                <span class="t-13 font-bold text-[#db2777] px-2 py-0.5 bg-[#fdf2f8] rounded-md">생일</span>
+              </div>
+            </div>
+          </div>
+
+        </main>
+
+        <!-- Bottom Tab Bar (3 tabs: 홈, 캘린더, 약속) -->
+        <nav class="h-16 bg-white border-t border-lineBorder flex items-center justify-around px-2">
+          <div class="flex flex-col items-center text-[#2f6f73] cursor-pointer">
+            <span class="material-symbols-rounded text-[22px]">home</span>
+            <span class="t-11 font-bold mt-0.5">홈</span>
+          </div>
+          <div class="flex flex-col items-center text-slate-400 cursor-pointer hover:text-slate-600">
+            <span class="material-symbols-rounded text-[22px]">calendar_month</span>
+            <span class="t-11 font-medium mt-0.5">캘린더</span>
+          </div>
+          <div class="flex flex-col items-center text-slate-400 cursor-pointer hover:text-slate-600">
+            <span class="material-symbols-rounded text-[22px]">checklist</span>
+            <span class="t-11 font-medium mt-0.5">약속</span>
+          </div>
+        </nav>
+      </div>
+    </div>
+
+
+    <!-- ==================== FRAME 2: 당일 축하 팝업 ==================== -->
+    <div class="flex flex-col items-center">
+      <div class="text-xs font-semibold text-slate-500 mb-3 px-3 py-1 bg-white/90 rounded-full shadow-sm border border-slate-200">
+        [Frame 2] 당일 축하 팝업 모달 (생일 당일 40% 딤드)
+      </div>
+
+      <div class="phone-container">
+        <!-- iOS Status Bar (Behind overlay) -->
+        <div class="pt-3 px-7 pb-2 flex justify-between items-center select-none text-xs font-semibold text-slate-800">
+          <span>9:41</span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] tracking-tighter">LTE</span>
+            <div class="w-5 h-2.5 border border-slate-700 rounded-sm p-0.5 flex items-center">
+              <div class="h-full w-3.5 bg-slate-800 rounded-2xs"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top App Bar -->
+        <header class="h-14 px-5 flex items-center justify-between border-b border-transparent">
+          <div class="flex items-center gap-2.5">
+            <div class="w-16 h-10 rounded-xl bg-white border border-slate-200/90 shadow-sm flex items-center justify-center px-1">
+              <span class="t-11 font-medium text-[#2f6f73] tracking-tighter">로고 그림</span>
+            </div>
+            <div>
+              <h2 class="t-17 font-bold text-textMain tracking-tight">우리 기록장</h2>
+              <p class="t-11 text-textMuted font-medium leading-none mt-0.5">지니 & 보미</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 text-slate-600">
+            <div class="w-11 h-11 flex items-center justify-center">
+              <span class="material-symbols-rounded text-[22px]">notifications</span>
+            </div>
+            <div class="w-11 h-11 flex items-center justify-center">
+              <span class="material-symbols-rounded text-[22px]">bookmark</span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Under-Layer Content (Behind Dimmed Overlay) -->
+        <main class="flex-1 overflow-y-auto px-5 pt-3 pb-8 space-y-4">
+          <!-- Countdown Banner now reads "오늘이에요!" -->
+          <div class="w-full bg-[#fdfbf4] border border-[#f2eadc] rounded-[16px] p-3.5 shadow-soft flex flex-col justify-between" style="min-height: 92px;">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-full bg-[#eff7f7] border border-[#dceeee] flex items-center justify-center text-[#2f6f73] shadow-sm flex-shrink-0">
+                  <span class="material-symbols-rounded text-[24px]">celebration</span>
+                </div>
+                <div>
+                  <h3 class="t-17 font-bold text-textMain tracking-tight">보미 생일</h3>
+                  <p class="t-13 text-textSub mt-0.5">2월 27일 (토)</p>
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0 pl-2">
+                <span class="t-17 font-extrabold text-[#2f6f73] px-2.5 py-1 bg-[#e0f1f2] rounded-lg">오늘이에요!</span>
+              </div>
+            </div>
+
+            <div class="mt-2.5 pt-2 border-t border-[#f0e7d8]/80 flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full bg-[#2f6f73]"></span>
+                  <span class="t-11 font-semibold text-[#2f6f73]">3일 전</span>
+                </div>
+                <span class="text-slate-300 text-[10px]">·</span>
+                <div class="flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full bg-[#2f6f73]"></span>
+                  <span class="t-11 font-semibold text-[#2f6f73]">2일 전</span>
+                </div>
+                <span class="text-slate-300 text-[10px]">·</span>
+                <div class="flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full bg-[#2f6f73] ring-2 ring-[#2f6f73]/20"></span>
+                  <span class="t-11 font-bold text-[#2f6f73]">생일 당일!</span>
+                </div>
+              </div>
+              <span class="t-11 font-bold text-[#2f6f73]">D-Day</span>
+            </div>
+          </div>
+
+          <!-- Section: 기념일 -->
+          <div class="bg-cardBg rounded-[16px] p-4 shadow-soft border border-lineBorder/70">
+            <div class="flex items-center justify-between mb-3">
+              <span class="t-15 font-bold text-textMain">다가오는 기념일</span>
+              <span class="t-13 text-textMuted">관리</span>
+            </div>
+            <div class="py-2 px-1 flex items-center justify-between">
+              <span class="t-15 font-medium text-textMain">만난 지 1000일</span>
+              <span class="t-13 font-semibold text-slate-600">D-2</span>
+            </div>
+          </div>
+
+          <!-- Section: 약속 -->
+          <div class="bg-cardBg rounded-[16px] p-4 shadow-soft border border-lineBorder/70">
+            <div class="flex items-center justify-between mb-3">
+              <span class="t-15 font-bold text-textMain">오늘의 약속</span>
+              <span class="t-13 text-textMuted">전체보기</span>
+            </div>
+            <div class="p-2 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-[12px] bg-[#fce7f3] flex flex-col items-center justify-center text-[#db2777]">
+                <span class="t-11 font-bold">SAT</span>
+                <span class="t-15 font-extrabold">27</span>
+              </div>
+              <div>
+                <p class="t-15 font-semibold text-textMain">보미 생일 기념 브런치</p>
+                <p class="t-13 text-textMuted">오전 11:30</p>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <!-- Bottom Tab Bar -->
+        <nav class="h-16 bg-white border-t border-lineBorder flex items-center justify-around px-2">
+          <div class="flex flex-col items-center text-[#2f6f73]">
+            <span class="material-symbols-rounded text-[22px]">home</span>
+            <span class="t-11 font-bold mt-0.5">홈</span>
+          </div>
+          <div class="flex flex-col items-center text-slate-400">
+            <span class="material-symbols-rounded text-[22px]">calendar_month</span>
+            <span class="t-11 font-medium mt-0.5">캘린더</span>
+          </div>
+          <div class="flex flex-col items-center text-slate-400">
+            <span class="material-symbols-rounded text-[22px]">checklist</span>
+            <span class="t-11 font-medium mt-0.5">약속</span>
+          </div>
+        </nav>
+
+        <!-- ==================== 40% DARK OVERLAY & CELEBRATION MODAL ==================== -->
+        <div class="absolute inset-0 bg-black/40 z-30 flex items-center justify-center px-6 backdrop-blur-[1px]">
+          
+          <!-- Confetti Elements Bursting from Top (Teal, Sky Blue, Lilac, Pink, Yellow) -->
+          <div class="relative w-[320px]">
+
+            <!-- Confetti Pieces (strips & circles) bursting from top -->
+            <!-- Teal (#2f6f73) -->
+            <div class="confetti-piece -top-6 left-8 w-2 h-4 rounded-xs bg-[#2f6f73] rotate-12 animate-pulse"></div>
+            <div class="confetti-piece -top-10 left-24 w-2 h-2 rounded-full bg-[#2f6f73]"></div>
+            <div class="confetti-piece -top-4 right-12 w-2.5 h-4.5 rounded-xs bg-[#2f6f73] -rotate-45"></div>
+
+            <!-- Sky Blue (#7cc3ea) -->
+            <div class="confetti-piece -top-8 left-14 w-2.5 h-3 rounded-xs bg-[#7cc3ea] -rotate-12"></div>
+            <div class="confetti-piece -top-3 left-4 w-2 h-2 rounded-full bg-[#7cc3ea]"></div>
+            <div class="confetti-piece -top-11 right-20 w-3 h-2 rounded-xs bg-[#7cc3ea] rotate-45"></div>
+
+            <!-- Lilac (#b79be6) -->
+            <div class="confetti-piece -top-7 right-6 w-2.5 h-4 rounded-xs bg-[#b79be6] rotate-24"></div>
+            <div class="confetti-piece -top-12 left-36 w-2 h-2 rounded-full bg-[#b79be6]"></div>
+            <div class="confetti-piece -top-2 left-20 w-3 h-1.5 rounded-xs bg-[#b79be6] rotate-12"></div>
+
+            <!-- Pink (#f08db0) - Paper strip only, no romantic hearts -->
+            <div class="confetti-piece -top-9 right-28 w-2 h-4 rounded-xs bg-[#f08db0] -rotate-30"></div>
+            <div class="confetti-piece -top-4 right-3 w-2 h-2 rounded-full bg-[#f08db0]"></div>
+
+            <!-- Yellow (#f3cf63) -->
+            <div class="confetti-piece -top-10 left-3 w-3 h-2 rounded-xs bg-[#f3cf63] rotate-45"></div>
+            <div class="confetti-piece -top-6 right-16 w-2 h-2 rounded-full bg-[#f3cf63]"></div>
+            <div class="confetti-piece -top-3 right-32 w-2.5 h-3.5 rounded-xs bg-[#f3cf63] rotate-12"></div>
+
+            <!-- Centered Modal Card (White, 24px radius, 320px wide) -->
+            <div class="w-[320px] bg-white rounded-[24px] p-6 shadow-modal border border-white/60 relative overflow-hidden flex flex-col items-center text-center">
+              
+              <!-- Subtle decorative top background shimmer -->
+              <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-44 h-44 rounded-full bg-[#eff7f7] blur-2xl pointer-events-none"></div>
+
+              <!-- 120x80 Placeholder Box: "여우·토끼 그림" -->
+              <div class="w-[120px] h-[80px] rounded-2xl bg-[#f8f9ff] border-2 border-dashed border-[#2f6f73]/30 flex flex-col items-center justify-center relative shadow-inner mb-4 z-10">
+                <div class="flex items-center gap-1.5 text-[#2f6f73]">
+                  <span class="material-symbols-rounded text-[22px]">pets</span>
+                  <span class="material-symbols-rounded text-[20px]">cruelty_free</span>
+                </div>
+                <span class="t-11 font-bold text-[#2f6f73] mt-1 tracking-tight">여우·토끼 그림</span>
+              </div>
+
+              <!-- Headline: 22px bold -->
+              <h3 class="t-22 font-extrabold text-textMain tracking-tight z-10">
+                보미 생일 축하해요!
+              </h3>
+
+              <!-- Sub text: 15px muted -->
+              <p class="t-15 text-textSub mt-2 mb-6 leading-relaxed z-10">
+                오늘은 2월 27일,<br>보미의 생일이에요
+              </p>
+
+              <!-- One full-width teal primary button "고마워" (≥44px touch target) -->
+              <button class="w-full h-12 bg-[#2f6f73] hover:bg-[#265b5e] active:scale-[0.99] text-white rounded-[14px] font-bold t-15 shadow-sm transition-all flex items-center justify-center z-10">
+                고마워
+              </button>
+
+              <!-- Small text link: "사진 남기러 가기" -->
+              <button class="mt-3.5 py-1 text-textMuted hover:text-[#2f6f73] font-medium t-13 transition-colors flex items-center justify-center gap-1 z-10">
+                <span>사진 남기러 가기</span>
+                <span class="material-symbols-rounded text-[15px]">arrow_forward</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

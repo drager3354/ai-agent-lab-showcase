@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    /* engine.js PROFILES 17유형. 칸이 하나라도 없거나 숫자가 아니면 계산 오류 → 거절 */
+    function typeSum(d) {
+      return d.D + d.I + d.S + d.C + d.DI + d.DS + d.DC + d.ID + d.IS + d.IC
+        + d.SD + d.SI + d.SC + d.CD + d.CI + d.CS + d.BAL;
+    }
+
+    /* 개인 응답: 코드 형식·필드 수 검증 후 최초 생성(create)과 단건 조회(get)만 허용, 목록·수정·삭제 차단 */
+    match /responses/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if code.size() >= 4
+        && code.size() <= 12
+        && request.resource.data.keys().size() <= 30
+        && request.resource.data.keys().hasAll([
+          'short_code', 'nickname', 'gender', 'age_group',
+          'seg_g1', 'seg_g2', 'seg_g3', 'primary_type'
+        ])
+        && request.resource.data.short_code == code
+        && request.resource.data.nickname is string
+        && request.resource.data.nickname.size() >= 1
+        && request.resource.data.nickname.size() <= 10;
+      allow update, delete: if false;
+    }
+
+    /* 유형별 인원 집계: 17유형 숫자만 담아 이름·성별·나이대는 안 보임. 만들기는 관리자 도구(tools/type-stats-sync.js)만.
+       수정은 한 칸만 바뀌고 합계가 정확히 1 늘 때만 → 한 유형 +1만 가능(새 칸 추가·숫자 덮어쓰기·감소 불가) */
+    match /stats/types {
+      allow get: if true;
+      allow create, delete: if false;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().size() == 1
+        && typeSum(request.resource.data) == typeSum(resource.data) + 1;
+    }
+
+    /* 최대 4인 궁합 방: 단건 조회·생성 및 기존 참여자 불변(append-only 1명 추가, 최대 4명)만 허용 */
+    match /groups/{groupCode} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if groupCode.size() >= 4
+        && groupCode.size() <= 16
+        && request.resource.data.keys().size() <= 12
+        && request.resource.data.group_code == groupCode
+        && request.resource.data.members is list
+        && request.resource.data.members.size() >= 1
+        && request.resource.data.members.size() <= 4;
+      allow update: if request.resource.data.keys().size() <= 12
+        && request.resource.data.group_code == groupCode
+        && request.resource.data.relation_type == resource.data.relation_type
+        && request.resource.data.title == resource.data.title
+        && request.resource.data.members is list
+        && request.resource.data.members.size() == resource.data.members.size() + 1
+        && request.resource.data.members.size() <= 4
+        && request.resource.data.members[0].short_code == resource.data.members[0].short_code
+        && (resource.data.members.size() < 2 || request.resource.data.members[1].short_code == resource.data.members[1].short_code)
+        && (resource.data.members.size() < 3 || request.resource.data.members[2].short_code == resource.data.members[2].short_code);
+      allow delete: if false;
+    }
+  }
+}

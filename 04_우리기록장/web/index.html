@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f6f73">
+<meta name="robots" content="noindex, nofollow">
+<title>우리 기록장</title>
+<!-- 카톡·문자 미리보기 카드(구글 앱스 스크립트 주소를 바로 보내면 "로그인 - Google 계정"으로 뜸) -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="우리 기록장">
+<meta property="og:image" content="https://woori-gilokjang.web.app/og-v4.png">
+<meta property="og:url" content="https://woori-gilokjang.web.app/">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="icon" href="/icon-v4-round-192.png">
+<link rel="apple-touch-icon" href="/icon-v4-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="우리 기록장">
+<style>
+/* "앱으로 설치" 한 장짜리 안내 (07 안내 페이지 틀 + 04 색). 설치된 아이콘을 누르면 이 화면은 보이지 않고 바로 기록장으로 넘어감 */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; word-break: keep-all; background: #eaf1f2; color: #161c25; font-family: "Pretendard", -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 18px; line-height: 1.55; }
+.wrap { max-width: 460px; margin: 0 auto; padding: 28px 18px 40px; text-align: center; }
+.logo { width: 140px; height: 140px; border-radius: 32px; box-shadow: 0 6px 18px rgba(13, 87, 90, .18); }
+h1 { margin: 18px 0 14px; font-size: 28px; color: #0d575a; letter-spacing: -.02em; }
+.sub { margin: 0 0 14px; color: #545f72; font-size: 17px; }
+p { margin: 6px 0; color: #3a4556; }
+.btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 60px; margin-top: 16px; border: 0; border-radius: 16px; background: #2f6f73; color: #fff; font: inherit; font-weight: 700; font-size: 20px; text-decoration: none; cursor: pointer; }
+.btn:active { background: #0d575a; }
+.btn.line { background: #fff; color: #2f6f73; border: 2px solid #2f6f73; min-height: 54px; font-size: 18px; }
+.box { margin-top: 18px; padding: 16px; background: #fff; border: 2px solid #2f6f73; border-radius: 16px; text-align: left; font-size: 17px; }
+.box h2 { margin: 0 0 6px; font-size: 18px; color: #0d575a; }
+.box ol { margin: 6px 0 0; padding-left: 24px; }
+.box li { margin: 5px 0; }
+.box b { color: #0d575a; }
+.warn { background: #fff8c9; border-color: #e0c000; }
+.warn h2 { color: #6b4a00; }
+.ok { display: none; margin-top: 16px; padding: 14px; background: #d9efe0; border-radius: 14px; font-weight: 700; color: #1b5e20; }
+.hide { display: none; }
+.note { margin-top: 18px; font-size: 15px; color: #545f72; }
+.small { margin-top: 22px; font-size: 13px; color: #8b95a1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img class="logo" src="/icon-v4-192.png" alt="우리 기록장">
+  <h1>우리 기록장</h1>
+  <p>한 번 설치하면 폰 홈 화면에<br>아이콘이 생겨요.</p>
+  <p>아이콘을 누르면 바로 기록장이 열려요.</p>
+
+  <!-- 카카오톡 같은 앱 안에서 열었을 때: 거기선 설치가 안 돼서 먼저 크롬/사파리로 옮겨야 함 -->
+  <div class="box warn hide" id="inapp">
+    <h2>지금은 설치가 안 되는 화면이에요</h2>
+    <p style="margin:0" id="inappWhy">카카오톡 같은 앱 안에서 열려 있어요. 아래 버튼으로 <b>크롬(또는 사파리)</b>에서 다시 열어 주세요.</p>
+    <a class="btn" id="outBtn" href="#">크롬으로 다시 열기</a>
+  </div>
+
+  <button class="btn" id="inst">앱으로 설치하기</button>
+  <div class="ok" id="done">설치됐어요. 홈 화면에서 아이콘을 눌러 주세요.</div>
+
+  <!-- 버튼을 눌러도 바로 설치 창이 안 뜨는 폰: 그 폰에 맞는 방법을 보여 줌 -->
+  <div class="box hide" id="howAndroid">
+    <h2>크롬에서 이렇게 하세요</h2>
+    <ol><li>오른쪽 위 <b>점 세 개(⋮)</b>를 눌러요.</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요.</li><li><b>설치</b>(또는 <b>추가</b>)를 눌러요.</li></ol>
+  </div>
+  <div class="box hide" id="howIos">
+    <h2>아이폰(사파리)에서 이렇게 하세요</h2>
+    <ol><li>화면 아래 가운데 <b>공유 단추</b>(네모 위에 화살표)를 눌러요.</li><li>아래로 내려서 <b>홈 화면에 추가</b>를 눌러요.</li><li>오른쪽 위 <b>추가</b>를 눌러요.</li></ol>
+  </div>
+  <div class="box hide" id="howOther">
+    <h2>이렇게 하세요</h2>
+    <ol><li>브라우저 메뉴(점 세 개 또는 공유 단추)를 열어요.</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러요.</li></ol>
+  </div>
+
+  <a class="btn line" id="open" href="#">설치 없이 기록장 열기</a>
+  <p class="note">처음 열 때 구글 로그인이 나오면<br>등록된 구글 계정으로 로그인해 주세요.</p>
+  <div class="small" id="env"></div>
+</div>
+<script src="/config.js"></script>
+<script>
+// 기본 입구를 독립 파이어베이스 웹앱(/app.html)으로 바로 연결 (2026-12-04)
+location.replace('/app.html' + location.search);
+</script>
+
+// 어떤 환경인지(설치 신호가 안 오는 대표적인 경우: 앱 안 브라우저, 아이폰)
+var isIos = /iPhone|iPad|iPod/i.test(ua), isAndroid = /Android/i.test(ua);
+var inApp = /KAKAOTALK|NAVER\(inapp|NAVER|FBAN|FBAV|Instagram|Line\/|DaumApps|; wv\)/i.test(ua);
+var here = location.href.replace(/#.*$/, '');
+function show(id) { document.getElementById(id).classList.remove('hide'); }
+
+var kakao = /KAKAOTALK/i.test(ua), kakaoOut = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(here);
+if (kakao && !standalone) {                                  // 카톡에서 링크를 눌러 들어오면 알아서 크롬/사파리로 옮겨 줌(카톡 안 브라우저에서는 설치가 안 되므로)
+  var tried = false; try { tried = sessionStorage.getItem('diary_kakao_out') === '1'; sessionStorage.setItem('diary_kakao_out', '1'); } catch (e) {}
+  if (!tried) { setTimeout(function () { location.href = kakaoOut; }, 300); }
+}
+if (inApp) {
+  show('inapp');
+  var out = document.getElementById('outBtn');
+  if (isIos) {
+    document.getElementById('inappWhy').innerHTML = '카카오톡 안에서는 설치가 안 돼요. 곧 자동으로 사파리가 열려요. 안 열리면 아래 버튼을 누르거나, 오른쪽 아래 <b>점 세 개 → 다른 브라우저로 열기</b>를 눌러 주세요.';
+    out.textContent = '사파리로 다시 열기';
+    out.href = kakao ? kakaoOut : here;
+  } else {
+    document.getElementById('inappWhy').innerHTML = '카카오톡 안에서는 설치가 안 돼요. 곧 자동으로 크롬이 열려요. 안 열리면 아래 버튼을 누르거나, 오른쪽 위 <b>점 세 개 → 다른 브라우저로 열기</b>를 눌러 주세요.';
+    out.href = kakao ? kakaoOut : 'intent://' + here.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+  }
+}
+
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('/sw.js'); } catch (e) {} }
+var deferred = null, btn = document.getElementById('inst');
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; });
+function showHow() {
+  ['howAndroid', 'howIos', 'howOther'].forEach(function (i) { document.getElementById(i).classList.add('hide'); });
+  var id = isIos ? 'howIos' : isAndroid ? 'howAndroid' : 'howOther';
+  show(id); document.getElementById(id).scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+btn.addEventListener('click', function () {
+  if (deferred) {                                            // 크롬이 "설치 가능"이라고 알려 준 경우: 바로 설치 창
+    deferred.prompt();
+    deferred.userChoice.then(function (r) { if (r && r.outcome === 'accepted') { document.getElementById('done').style.display = 'block'; btn.style.display = 'none'; } deferred = null; });
+  } else { showHow(); }                                      // 아니면: 이 폰에 맞는 설치 방법을 보여 줌(버튼이 안 눌리는 일이 없게)
+});
+window.addEventListener('appinstalled', function () { document.getElementById('done').style.display = 'block'; btn.style.display = 'none'; });
+document.getElementById('env').textContent = (inApp ? '앱 안에서 열림' : isIos ? '아이폰' : isAndroid ? '안드로이드' : '컴퓨터') + ' · ' + (standalone ? '설치된 앱' : '브라우저');
+</script>
+</body>
+</html>

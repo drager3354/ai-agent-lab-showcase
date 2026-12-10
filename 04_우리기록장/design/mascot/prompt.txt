@@ -1,0 +1,8 @@
+Use your built-in image generation tool (not code, not SVG, not Python drawing). Create TWO square images and save them in the current folder as fox_face.png and bunny_face.png.
+
+Source: pair_final.png shows an orange fox (right) and a white Holland lop rabbit (left) sitting together. Redraw each animal's HEAD ONLY as a small app icon, keeping the exact same character, face, fur colors and the same thin hand-drawn line style as pair_final.png:
+1) fox_face.png: the fox head only (both pointed ears with dark tips, white cheeks, small nose and dot eyes), front-facing, centered.
+2) bunny_face.png: the white lop-eared rabbit head only (long ears hanging down on both sides of the face, faint pink inside the ears, light peach blush, small dot eyes), front-facing, centered, ears fully visible.
+
+These will be shown very small (20 to 40 pixels), so make them readable at tiny size: simplify the fur tufts a little, make the outline slightly bolder than in pair_final.png, keep big clear shapes. No body, no neck, no shadow, no text, no background decoration. Pure white background. Each head fills about 85 percent of a square canvas with a small even margin.
+When done, reply only with the two saved file names.

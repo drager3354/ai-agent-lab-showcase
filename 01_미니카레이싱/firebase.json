@@ -1,0 +1,9 @@
+{
+  "hosting": {
+    "public": "배포_체험판",
+    "ignore": ["firebase.json", "**/.*"],
+    "headers": [
+      { "source": "**", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
+    ]
+  }
+}

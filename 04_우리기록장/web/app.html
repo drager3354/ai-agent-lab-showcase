@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+
+<meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FFFBFD">
+  <meta name="robots" content="noindex, nofollow">
+  <title>우리 기록장</title>
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="icon" href="/icon-v4-round-192.png">
+  <link rel="apple-touch-icon" href="/icon-v4-round-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="우리 기록장">
+<meta name="color-scheme" content="only light">   
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/app/styles-df73b3105d.css">
+<style>
+:root { color-scheme: only light; }
+html, body { margin: 0; background: #FFFBFD; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+body { letter-spacing: -0.015em; font-feature-settings: "tnum" on; }
+::-webkit-scrollbar { display: none; }
+.ico { width: 1em; height: 1em; font-size: 20px; display: inline-block; vertical-align: middle; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ico.fill-1 { fill: currentColor; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] .day-chev { transform: rotate(180deg); }
+details.sec-fold:not([open]) > summary { background: #fff; border: 1px solid #F4E4EC; border-radius: 18px; padding: 12px 14px; box-shadow: 0 2px 10px rgba(38,30,36,.04); }
+.nav-btn { color: #B29CA9; height: 42px; padding: 0 13px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background-color .18s, color .18s, padding .18s; }
+.nav-btn .nav-lbl { display: none; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.nav-btn.is-on { background: #FFF0F5; color: #C9466E; padding: 0 16px; }
+.nav-btn.is-on .nav-lbl { display: inline; }
+.cal-chip { display: block; height: 15.5px; line-height: 15.5px; font-size: 10px; font-weight: 700; letter-spacing: -0.045em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cal-single { border-radius: 9999px; padding: 0 4px; margin: 0 1px; }
+.cal-start { border-radius: 9999px 0 0 9999px; padding: 0 1px 0 5px; margin: 0 -2px 0 1px; position: relative; z-index: 2; overflow: visible; }
+.cal-span-lbl { position: absolute; left: 0; top: 0; height: 100%; padding: 0 5px; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+.cal-mid { border-radius: 0; padding: 0 1px; margin: 0 -2px; }
+.cal-end { border-radius: 0 9999px 9999px 0; padding: 0 4px 0 1px; margin: 0 1px 0 -2px; }
+.dots { display: inline-flex; gap: 3px; align-items: flex-end; height: 14px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: #E35D85; animation: hop .9s infinite ease-in-out; }
+.dots i:nth-child(2) { background: #F08DB0; animation-delay: .15s; }
+.dots i:nth-child(3) { background: #FFD0E0; animation-delay: .3s; }
+@keyframes hop { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+.syncing #headerLogo .ch { animation: hop2 .8s ease-in-out infinite; }
+@keyframes hop2 { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-4px); } }
+.spinner { position: relative; width: 10px; height: 10px; border-radius: 50%; background: #F08DB0; animation: hop .9s infinite ease-in-out; animation-delay: .15s; }
+.spinner::before, .spinner::after { content: ''; position: absolute; top: 0; width: 10px; height: 10px; border-radius: 50%; animation: hop .9s infinite ease-in-out; }
+.spinner::before { left: -16px; background: #E35D85; animation-delay: 0s; }
+.spinner::after { left: 16px; background: #FFD0E0; animation-delay: .3s; }
+.spinner-sm { display: inline-block; width: 15px; height: 15px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.skel { background: #F5E8EF; border-radius: 18px; }
+.sheet-up { animation: up .24s cubic-bezier(.2,.8,.2,1); }
+@keyframes up { from { transform: translateY(36px); opacity: 0; } to { transform: none; opacity: 1; } }
+.safe-b { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.pop-in { animation: popin .45s cubic-bezier(.2,1.4,.4,1); }
+.balloon { position: fixed; pointer-events: none; z-index: 5; animation: rise 2.6s cubic-bezier(.2,.7,.3,1) both, bob 4s ease-in-out 2.6s infinite; }
+@keyframes rise { from { transform: translateY(110vh); } to { transform: none; } }
+@keyframes bob { 0%, 100% { transform: none; } 50% { transform: translateY(-14px) rotate(2deg); } }
+@keyframes popin { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.who-g { --wbg: #E0F2FE; --wfg: #145687; --wdot: #38BDF8; }
+.who-b { --wbg: #F1E7FF; --wfg: #633BB0; --wdot: #A78BFA; }
+.who-w { --wbg: #FFE2EC; --wfg: #B82E5E; --wdot: #F06292; }
+.who-fill { background: var(--wbg); color: var(--wfg); }
+.who-dot { background: var(--wdot); }
+.who-pick input:checked + span { background: var(--wbg); color: var(--wfg); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--wdot); }
+.cface { background-color: #FFF5F8 !important; }
+</style>
+</head>
+<body class="bg-surface font-sans text-body text-ink antialiased min-h-screen">
+  <div id="fbAuthGate" style="position:fixed;inset:0;z-index:200;background:#FFFBFD;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center">
+    <div style="width:100%;max-width:320px;border-radius:28px;background:#fff;border:1px solid #F4E4EC;box-shadow:0 8px 30px rgba(227,93,133,0.12);padding:28px 24px;display:flex;flex-direction:column;align-items:center;gap:16px">
+      <img src="/icon-v4-round-192.png" alt="우리 기록장" style="width:80px;height:80px;border-radius:20px;box-shadow:0 4px 12px rgba(227,93,133,0.12)">
+      <div>
+        <h2 style="margin:0;font-size:20px;font-weight:800;color:#261E24;letter-spacing:-0.02em">우리 기록장</h2>
+        <p id="fbAuthMsg" style="margin:8px 0 0;font-size:13.5px;color:#7C6573;line-height:1.55">우리 기록장을 여는 중…</p>
+      </div>
+      <button id="fbLoginBtn" class="hidden" style="width:100%;height:48px;border:0;border-radius:16px;background:#E35D85;color:#fff;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(227,93,133,0.22)">Google 계정으로 로그인</button>
+      <button id="fbLogoutBtn" class="hidden" style="width:100%;height:44px;border:0;border-radius:16px;background:#FFF0F5;color:#C9466E;font-size:14px;font-weight:700;cursor:pointer">다른 계정으로 로그인</button>
+    </div>
+  </div>
+  <style>#fbAuthGate.hidden,#fbLoginBtn.hidden,#fbLogoutBtn.hidden{display:none!important}</style>
+  <script>try{if(localStorage.getItem('rb_home'))document.getElementById('fbAuthGate').classList.add('hidden');}catch(e){}</script>
+
+<header class="fixed top-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl">
+<div class="h-14 px-4 flex items-center justify-between max-w-md mx-auto">
+<div class="flex items-center gap-2.5 min-w-0">
+<button id="backBtn" onclick="goBack()" aria-label="뒤로 가기" class="hidden w-10 h-10 -ml-2 flex items-center justify-center rounded-full text-ink active:bg-primary-soft">
+<svg class="ico text-[20px]" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+</button>
+<span id="headerLogo" class="relative w-[52px] h-9 shrink-0" aria-hidden="true"><span class="ch absolute inset-0"><i class="cpair gu-pair"></i></span></span>
+<div class="min-w-0 flex flex-col">
+<h1 id="headerTitle" class="text-[17px] font-extrabold tracking-tight text-ink leading-tight flex items-center gap-1.5">우리 기록장 <span id="syncSpin" class="hidden"></span></h1>
+<span id="headerSub" class="text-[11px] font-medium text-muted leading-tight">우리 둘</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button id="chatFab" onclick="openChat()" class="h-9 px-3 rounded-full bg-primary-soft text-primary-strong text-[12px] font-bold flex items-center gap-1 active:opacity-80 transition">
+<svg class="ico text-[14px]" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4M22 5h-4"/></svg><span>AI 약속</span>
+</button>
+<button onclick="openSettings()" aria-label="설정" class="w-9 h-9 flex items-center justify-center rounded-full bg-white border border-line text-muted active:bg-primary-soft">
+<svg class="ico text-[18px]" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+</button>
+</div>
+</div>
+</header>
+<main class="w-full max-w-md mx-auto px-4 pt-[64px] pb-[118px]">
+<section id="view-home"></section>
+<section id="view-calendar" class="hidden"></section>
+<section id="view-day" class="hidden"></section>
+<section id="view-list" class="hidden"></section>
+<section id="view-closet" class="hidden"></section>
+</main>
+<nav id="bottomNav" class="fixed inset-x-0 z-50 px-4 pointer-events-none" style="bottom: calc(12px + env(safe-area-inset-bottom, 0px));">
+<div class="pointer-events-auto max-w-[400px] mx-auto h-[58px] rounded-[29px] bg-white/95 backdrop-blur-xl border border-line shadow-float px-2 flex items-center justify-around">
+<button data-view="home" onclick="go('home')" aria-label="홈" class="nav-btn">
+<svg class="ico text-[19px]" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span class="nav-lbl">홈</span></button>
+<button data-view="calendar" onclick="go('calendar')" aria-label="캘린더" class="nav-btn">
+<svg class="ico text-[19px]" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg><span class="nav-lbl">달력</span></button>
+<button data-view="list" onclick="go('list')" aria-label="약속" class="nav-btn">
+<svg class="ico text-[19px]" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="nav-lbl">약속</span></button>
+<button data-view="closet" onclick="go(&#39;closet&#39;)" aria-label="옷입히기" class="nav-btn">
+<svg class="ico text-[19px]" viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg><span class="nav-lbl">옷장</span></button>
+</div>
+</nav>
+<div id="dayDock" class="hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur-xl border-t border-line safe-b">
+<div class="max-w-md mx-auto px-4 py-2.5 flex gap-2">
+<button onclick="openPlanForm({date: S.dayDate})" class="flex-1 h-12 rounded-2xl bg-primary-soft text-primary-strong text-small font-bold flex items-center justify-center gap-1.5 active:opacity-80">
+<svg class="ico text-[17px]" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>약속 추가</button>
+<button onclick="openDiaryForm({date: S.dayDate})" class="flex-[1.35] h-12 rounded-2xl bg-primary text-white text-small font-bold flex items-center justify-center gap-1.5 shadow-card active:bg-primary-strong">
+<svg class="ico text-[17px]" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>일기 쓰기</button>
+<button onclick="openUpload(S.dayDate, '')" aria-label="사진 올리기" class="w-12 h-12 shrink-0 rounded-2xl bg-soft text-muted border border-line flex items-center justify-center active:bg-soft-2">
+<svg class="ico text-[19px]" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></button>
+</div>
+</div>
+<div class="fixed z-40" style="bottom: calc(84px + env(safe-area-inset-bottom, 0px)); right: max(18px, calc((100vw - 28rem) / 2 + 18px));">
+<button id="fab" onclick="fabClick()" aria-label="추가"
+class="h-12 min-w-[48px] px-3.5 rounded-full bg-primary text-white flex items-center justify-center gap-1 shadow-float active:bg-primary-strong transition">
+<svg class="ico text-[21px]" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="fabLabel" class="text-small font-bold empty:hidden"></span>
+</button>
+</div>
+<div id="sheet" class="hidden fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-6">
+<div class="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onclick="closeSheet()"></div>
+<div class="sheet-up relative w-full max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] max-h-[92vh] sm:max-h-[90vh] overflow-y-auto px-5 pt-3 shadow-2xl" style="padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px))">
+<div class="w-10 h-1 rounded-full bg-soft-2 mx-auto mb-4 sm:hidden"></div>
+<div class="flex items-start justify-between gap-3 mb-5">
+<div class="min-w-0">
+<h3 id="sheetTitle" class="text-title text-ink"></h3>
+<p id="sheetSub" class="hidden text-small text-muted mt-0.5"></p>
+</div>
+<button onclick="closeSheet()" aria-label="닫기" class="w-10 h-10 shrink-0 flex items-center justify-center rounded-full bg-soft text-muted active:bg-soft-2"><svg class="ico text-[19px]" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+</div>
+<div id="sheetBody"></div>
+</div>
+</div>
+<div id="viewer" class="hidden fixed inset-0 z-[70] bg-black flex flex-col">
+<div class="flex items-center justify-between px-3 h-14 text-white">
+<span id="vCount" class="text-small font-semibold pl-2"></span>
+<button onclick="closeViewer()" aria-label="닫기" class="w-11 h-11 flex items-center justify-center"><svg class="ico text-[22px]" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+</div>
+<div class="flex-1 relative flex items-center justify-center overflow-hidden">
+<img id="vImg" alt="사진" class="max-w-full max-h-full object-contain opacity-0 transition-opacity">
+<div id="vSpin" class="absolute spinner"></div>
+<button id="vPrev" onclick="moveViewer(-1)" aria-label="이전 사진" class="absolute left-2 w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center"><svg class="ico text-[22px]" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+<button id="vNext" onclick="moveViewer(1)" aria-label="다음 사진" class="absolute right-2 w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center"><svg class="ico text-[22px]" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+</div>
+<div class="px-4 pt-3 pb-5 grid grid-cols-2 gap-2 max-w-md w-full mx-auto safe-b">
+<button id="vCover" onclick="setCover()" class="h-12 rounded-xl bg-white/15 text-white text-body font-semibold flex items-center justify-center gap-1.5"><svg class="ico text-[18px]" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>대표 사진으로</button>
+<button id="vDel" onclick="deletePhoto(this)" class="h-12 rounded-xl bg-white/15 text-[#ffb4ab] text-body font-semibold">삭제</button>
+</div>
+</div>
+<div id="toast" style="bottom: calc(92px + env(safe-area-inset-bottom, 0px));"
+class="hidden fixed left-1/2 -translate-x-1/2 z-[80] px-4 py-2.5 rounded-full text-white text-small font-semibold shadow-lg max-w-[90vw] text-center"></div>
+<input id="albumPicker" type="file" accept="image/*" multiple class="hidden">
+<input id="cameraPicker" type="file" accept="image/*" capture="environment" class="hidden">
+<input id="coverPicker" type="file" accept="image/*" class="hidden">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="/fb-api.js?v=9433acf9ff"></script>
+<script>WooriFb.initBrowser({ apiKey: 'AIzaSyCyi4dCV148BD4U9FfQENARNBVI-qsyB9M', authDomain: 'woori-diary-2612.firebaseapp.com', projectId: 'woori-diary-2612', storageBucket: 'woori-diary-2612.firebasestorage.app', messagingSenderId: '132742032674', appId: '1:132742032674:web:bb2bc120728d802decc97b' });</script>
+<script type="application/json" id="bootData">null</script>
+<script>var BOOT = null; try { BOOT = JSON.parse(document.getElementById('bootData').textContent); } catch (e) { BOOT = null; }
+/* 배너 없는 입구(web/full.html)에 "앱 떴음" 알림 → 거기 '직접 열기' 줄 안 띄움. 구글 주소로 바로 열면 받는 곳이 없어 안 감 */
+</script>
+<script src="/app/app-690c1dd68b.js" onerror="document.body.style.padding='24px';document.body.textContent='화면을 받지 못했어요. 인터넷을 확인하고 앱을 다시 열어 주세요'"></script>
+</body>
+</html>

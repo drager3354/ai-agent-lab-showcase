@@ -1,0 +1,5 @@
+{"width":1100,"height":700,"ready":"!!window.SIM","steps":[
+{"name":"countdown","print":"(()=>{window._l=()=>parseFloat(document.querySelector('#hud .card').textContent.match(/(-?[0-9.]+)바퀴/)[1]);document.getElementById('backBtn').click();return 'click during countdown'})()","wait":9000},
+{"name":"before","print":"(()=>{window._a=window._l();return 'lap before '+window._a})()","wait":0},
+{"name":"press","print":"(()=>{for(let i=0;i<4;i++)document.getElementById('backBtn').click();return 'pressed 4'})()","wait":400},
+{"name":"after","print":"(()=>{const b=window._l();return 'lap after '+b+(b<window._a?' OK 뒤로 작동':' FAIL')})()","wait":0}]}

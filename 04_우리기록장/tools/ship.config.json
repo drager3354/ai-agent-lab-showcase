@@ -1,0 +1,10 @@
+{
+  "deploymentId": "AKfycbzTdmVo93unZUMCy8hhYFJf09kLtZOfQIhceQ_ogJWwmAez0FoCvK0CP90sr8tWywCq3w",
+  "testUrl": "https://script.google.com/macros/s/AKfycbz0k1IwkmHgV5yT6jgqpBcMg3P06uumIr5EaOi-2wE5/dev",
+  "prodUrl": "https://script.google.com/macros/s/AKfycbzTdmVo93unZUMCy8hhYFJf09kLtZOfQIhceQ_ogJWwmAez0FoCvK0CP90sr8tWywCq3w/exec",
+  "buildCss": "node tools/build-css.js && node tools/build-dist.js && npx firebase-tools@latest deploy --only hosting --project hebron-shop",
+  "check": "node tools/check.js && node tools/boot-check.js && node tools/calendar-check.js && node tools/server-check.js && node tools/ai-check.js && node tools/served-check.js",
+  "operational": true,
+  "backupDir": "백업",
+  "backupMaxDays": 8
+}
